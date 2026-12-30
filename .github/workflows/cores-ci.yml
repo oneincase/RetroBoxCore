@@ -50,6 +50,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' }}
 
 env:
+  CORE_FILTER: ${{ inputs.core_filter || 'all' }}
   CARGO_TERM_COLOR: always
 
 jobs:
@@ -96,7 +97,8 @@ jobs:
           CLEAN_CORE_BUILD_DIRS: "1"
           VITA3K_JOBS: "4"
           VITA3K_USE_LTO: "0"
-        run: bash scripts/build-cores-macos.sh "${{ inputs.core_filter || 'all' }}"
+        run: |
+          bash scripts/build-cores-macos.sh "$CORE_FILTER"
 
       - name: Record provenance & verify Libretro Mach-O exports
         if: ${{ (inputs.core_filter || 'all') == 'all' }}
@@ -182,6 +184,7 @@ jobs:
         shell: pwsh
         env:
           VCPKG_DEFAULT_BINARY_CACHE: C:\vcpkg-cache
+          CORE_FILTER: ${{ inputs.core_filter || 'all' }}
           VCPKG_MAX_CONCURRENCY: "2"
           VITA3K_JOBS: "4"
           VITA3K_USE_LTO: "0"
@@ -191,7 +194,7 @@ jobs:
           }
           New-Item -ItemType Directory -Force -Path $env:VCPKG_DEFAULT_BINARY_CACHE | Out-Null
           ./scripts/build-cores-windows.ps1 `
-            -Filter "${{ inputs.core_filter || 'all' }}" `
+            -Filter $env:CORE_FILTER `
             -FetchBuildbot -BuildVita3k -BuildCemu -CleanBuildDirs
 
       - name: Record provenance & verify Libretro PE exports
@@ -270,7 +273,8 @@ jobs:
           CLEAN_CORE_BUILD_DIRS: "1"
           VITA3K_JOBS: "4"
           VITA3K_USE_LTO: "0"
-        run: bash scripts/build-cores-linux.sh "${{ inputs.core_filter || 'all' }}"
+        run: |
+          bash scripts/build-cores-linux.sh "$CORE_FILTER"
 
       - name: Stage Jammy libstdc++ runtime & audit ELF exports
         if: ${{ (inputs.core_filter || 'all') == 'all' }}
@@ -322,7 +326,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ninja-build nasm libclang-dev glslang-tools
-          sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-37.0' 'ndk;30.0.16248370' 'build-tools;36.0.0'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" 'platforms;android-37.0' 'ndk;30.0.16248370' 'build-tools;36.0.0'
 
       - name: Build all Android ARM64 cores
         env:

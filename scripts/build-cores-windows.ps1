@@ -63,12 +63,12 @@ function Stage-Submodule {
         Invoke-Retry -Label "sync submodule $Name" -Action {
             & git -C $Root submodule sync -- "cores/$Name" | Out-Null
             if ($Recursive) {
-                & git -C $Root submodule update --init --recursive --depth=1 -- "cores/$Name"
+                & git -C $Root submodule update --init --recursive --depth=1 -- "cores/$Name" | Out-Host
                 if ($LASTEXITCODE -ne 0) {
-                    & git -C $Root submodule update --init --recursive -- "cores/$Name"
+                    & git -C $Root submodule update --init --recursive -- "cores/$Name" | Out-Host
                 }
             } else {
-                & git -C $Root submodule update --init --depth=1 -- "cores/$Name"
+                & git -C $Root submodule update --init --depth=1 -- "cores/$Name" | Out-Host
             }
             if ($LASTEXITCODE -ne 0) { throw "submodule update failed for $Name" }
         }
@@ -366,7 +366,7 @@ $PpssppAssetsOut = Join-Path $OutDir "PPSSPP\assets"
 if (-not (Test-Path $PpssppAssetsOut)) {
     $ppssppSub = Join-Path $Root "cores\ppsspp"
     if (-not (Test-Path (Join-Path $ppssppSub "assets"))) {
-        & git -C $Root submodule update --init --depth=1 -- "cores/ppsspp"
+        & git -C $Root submodule update --init --depth=1 -- "cores/ppsspp" | Out-Host
     }
     New-Item -ItemType Directory -Force -Path (Join-Path $OutDir "PPSSPP") | Out-Null
     Copy-Item -Recurse -Force (Join-Path $ppssppSub "assets") $PpssppAssetsOut
