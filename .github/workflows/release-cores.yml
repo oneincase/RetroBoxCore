@@ -1,0 +1,54 @@
+name: Release RetroBoxCore Bundles
+
+on:
+  push:
+    tags:
+      - "cores-v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Core bundle release tag/version (e.g. 2026.12.30)"
+        required: true
+      platform:
+        description: "Platforms to build"
+        type: choice
+        options: [all, remote, desktop]
+        default: all
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    uses: ./.github/workflows/cores-ci.yml
+    with:
+      platform: ${{ inputs.platform || 'all' }}
+      core_filter: all
+      build_citra_vulkan: true
+
+  package-release:
+    needs: build
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: cores-*
+          path: bundles
+      - name: Archive core bundles & compute SHA-256 sums
+        env:
+          VER: ${{ inputs.version || github.ref_name }}
+        run: |
+          mkdir -p release-dist
+          for dir in bundles/cores-*; do
+            [[ -d "$dir" ]] || continue
+            name="$(basename "$dir")"
+            tar -C "$dir" -czf "release-dist/retrobox-${name}-${VER}.tar.gz" .
+          done
+          (cd release-dist && sha256sum *.tar.gz > SHA256SUMS.txt)
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event_name == 'push' && github.ref_name || format('cores-v{0}', inputs.version) }}
+        run: |
+          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "RetroBoxCore $TAG" --generate-notes release-dist/*

@@ -1,0 +1,365 @@
+name: RetroBoxCore 4-Platform Build & Audit
+
+on:
+  push:
+    tags:
+      - "cores-*"
+  workflow_call:
+    inputs:
+      platform:
+        description: "all | desktop | remote | macos | windows | linux | android"
+        type: string
+        default: all
+      core_filter:
+        description: "Core filter ('all' or single core name)"
+        type: string
+        default: all
+      build_citra_vulkan:
+        description: "Build patched Vulkan Citra from source on macOS"
+        type: boolean
+        default: true
+      force_rebuild_cores:
+        description: "Bypass cached core outputs and rebuild from scratch"
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "Target platform(s)"
+        type: choice
+        options: [all, desktop, remote, macos, windows, linux, android]
+        default: remote
+      core_filter:
+        description: "Core filter ('all' or single core name)"
+        type: string
+        default: all
+      build_citra_vulkan:
+        description: "Build patched Vulkan Citra from source on macOS"
+        type: boolean
+        default: true
+      force_rebuild_cores:
+        description: "Bypass cached core outputs and rebuild from scratch"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: retroboxcore-${{ github.workflow }}-${{ github.ref }}-${{ inputs.platform || 'all' }}
+  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  macos-arm64:
+    if: ${{ inputs.platform == 'all' || inputs.platform == 'desktop' || inputs.platform == 'macos' }}
+    name: macOS arm64 Cores
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: cache/core-inputs
+          enableCrossOsArchive: true
+          key: core-inputs-v1-${{ hashFiles('manifests/core-inputs-v1.json') }}
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: '1.97.1'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install macOS build dependencies
+        run: |
+          for attempt in 1 2 3; do
+            if brew install molten-vk ant cmake ninja openssl@3 glslang; then
+              break
+            fi
+            [[ "$attempt" -lt 3 ]] || exit 1
+            sleep 5
+          done
+
+      - name: Build & assemble macOS cores
+        env:
+          BUILD_VITA3K: "1"
+          BUILD_CEMU: "1"
+          BUILD_CITRA_VULKAN: ${{ format('{0}', inputs.build_citra_vulkan) == 'false' && '0' || '1' }}
+          CLEAN_CORE_BUILD_DIRS: "1"
+          VITA3K_JOBS: "4"
+          VITA3K_USE_LTO: "0"
+        run: bash scripts/build-cores-macos.sh "${{ inputs.core_filter || 'all' }}"
+
+      - name: Record provenance & verify Libretro Mach-O exports
+        if: ${{ (inputs.core_filter || 'all') == 'all' }}
+        env:
+          REBUILT: "true"
+          BUILD_CITRA_VULKAN: ${{ format('{0}', inputs.build_citra_vulkan) == 'false' && '0' || '1' }}
+        run: |
+          python3 scripts/core_provenance.py record macos
+          for dylib in dist/macos/*_libretro.dylib; do
+            nm -gU "$dylib" | grep -E '_retro_(api_version|init|get_system_info|load_game|run)$' >/dev/null || {
+              echo "ERROR: $dylib missing required libretro ABI symbols" >&2; exit 1;
+            }
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ (inputs.core_filter || 'all') == 'all' }}
+        with:
+          name: cores-macos-arm64
+          path: dist/macos
+          retention-days: 30
+          if-no-files-found: error
+
+  windows-x86_64:
+    if: ${{ (inputs.platform || 'all') == 'all' || inputs.platform == 'desktop' || inputs.platform == 'remote' || inputs.platform == 'windows' }}
+    name: Windows x86_64 Cores
+    runs-on: windows-2022
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: cache/core-inputs
+          enableCrossOsArchive: true
+          key: core-inputs-v1-${{ hashFiles('manifests/core-inputs-v1.json') }}
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: '1.97.1'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: false
+          path-type: minimal
+          install: make git curl tar gzip mingw-w64-x86_64-gcc mingw-w64-x86_64-make
+
+      - name: Locate MSYS2 bash
+        shell: msys2 {0}
+        run: echo "RETROBOX_MSYS_BASH=$(cygpath -w /usr/bin/bash.exe)" >> "$GITHUB_ENV"
+
+      - uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Clear MSYSTEM and verify MSVC precedence
+        shell: pwsh
+        run: |
+          "MSYSTEM=" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          $linkPath = (Get-Command link.exe -ErrorAction Stop).Source
+          if ($linkPath -like "*\msys64\*") { throw "MSYS2 link.exe shadowed MSVC ($linkPath)" }
+
+      - name: Install Windows build tools
+        shell: pwsh
+        run: |
+          choco install -y --no-progress ant ninja strawberryperl nasm
+          "C:\ProgramData\chocolatey\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          "C:\Program Files\NASM" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - uses: actions/cache@v4
+        if: ${{ (inputs.core_filter || 'all') == 'all' || inputs.core_filter == 'vita3k' }}
+        with:
+          path: C:/vcpkg-cache
+          key: vcpkg-win-x64-ce7eba3f2e15
+          restore-keys: vcpkg-win-x64-
+
+      - name: Build & assemble Windows cores
+        shell: pwsh
+        env:
+          VCPKG_DEFAULT_BINARY_CACHE: C:\vcpkg-cache
+          VCPKG_MAX_CONCURRENCY: "2"
+          VITA3K_JOBS: "4"
+          VITA3K_USE_LTO: "0"
+        run: |
+          if (-not $env:VCPKG_ROOT) {
+            $env:VCPKG_ROOT = if ($env:VCPKG_INSTALLATION_ROOT) { $env:VCPKG_INSTALLATION_ROOT } else { "C:\vcpkg" }
+          }
+          New-Item -ItemType Directory -Force -Path $env:VCPKG_DEFAULT_BINARY_CACHE | Out-Null
+          ./scripts/build-cores-windows.ps1 `
+            -Filter "${{ inputs.core_filter || 'all' }}" `
+            -FetchBuildbot -BuildVita3k -BuildCemu -CleanBuildDirs
+
+      - name: Record provenance & verify Libretro PE exports
+        if: ${{ (inputs.core_filter || 'all') == 'all' }}
+        shell: pwsh
+        env:
+          REBUILT: "true"
+        run: |
+          python scripts/core_provenance.py record windows
+          ./scripts/verify-fceumm-windows.ps1
+          foreach ($dll in Get-ChildItem dist/windows-x86_64/*_libretro.dll) {
+            $exp = & dumpbin /NOLOGO /EXPORTS $dll.FullName
+            foreach ($sym in @("retro_api_version", "retro_init", "retro_get_system_info", "retro_load_game", "retro_run")) {
+              if (-not ($exp | Select-String -SimpleMatch $sym)) {
+                throw "$($dll.Name) missing Libretro export $sym"
+              }
+            }
+          }
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ (inputs.core_filter || 'all') == 'all' }}
+        with:
+          name: cores-windows-x86_64
+          path: dist/windows-x86_64
+          retention-days: 30
+          if-no-files-found: error
+
+  linux-x86_64:
+    if: ${{ (inputs.platform || 'all') == 'all' || inputs.platform == 'desktop' || inputs.platform == 'remote' || inputs.platform == 'linux' }}
+    name: Linux x86_64 Cores
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: cache/core-inputs
+          enableCrossOsArchive: true
+          key: core-inputs-v1-${{ hashFiles('manifests/core-inputs-v1.json') }}
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: '1.97.1'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Linux core build dependencies & LLVM 20
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libudev-dev libasound2-dev libfontconfig1-dev \
+            libegl1-mesa-dev libegl-dev libgl-dev libgl1-mesa-dri mesa-vulkan-drivers \
+            libdbus-1-dev libssl-dev libusb-1.0-0 libcurl4-openssl-dev \
+            ant ninja-build g++ g++-12 gcc-12 wget binutils unzip curl \
+            lsb-release software-properties-common gnupg ca-certificates
+          python3 scripts/core_inputs.py tool llvm.sh /tmp/llvm.sh && sudo bash /tmp/llvm.sh 20
+          rm -f /tmp/llvm.sh
+          sudo ln -sf /usr/bin/ld.lld-20 /usr/bin/ld.lld
+
+      - name: Build & assemble Linux cores
+        env:
+          FETCH_BUILDBOT: "1"
+          BUILD_VITA3K: "1"
+          BUILD_CEMU: "1"
+          CLEAN_CORE_BUILD_DIRS: "1"
+          VITA3K_JOBS: "4"
+          VITA3K_USE_LTO: "0"
+        run: bash scripts/build-cores-linux.sh "${{ inputs.core_filter || 'all' }}"
+
+      - name: Stage Jammy libstdc++ runtime & audit ELF exports
+        if: ${{ (inputs.core_filter || 'all') == 'all' }}
+        env:
+          REBUILT: "true"
+        run: |
+          sudo add-apt-repository --no-update -y ppa:ubuntu-toolchain-r/test
+          sudo apt-get -o Acquire::Retries=3 update
+          bash scripts/stage-linux-runtime.sh
+          export LD_LIBRARY_PATH="$PWD/dist/linux-x86_64/runtime${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          for core in dist/linux-x86_64/*_libretro.so; do
+            deps=$(ldd "$core")
+            if grep -q 'not found' <<< "$deps"; then echo "$core"; echo "$deps"; exit 1; fi
+            nm -D --defined-only "$core" | grep -E ' T (retro_api_version|retro_init|retro_get_system_info|retro_load_game|retro_run)$' >/dev/null || {
+              echo "ERROR: $core missing Libretro ABI symbols" >&2; exit 1;
+            }
+          done
+          python3 scripts/core_provenance.py record linux
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ (inputs.core_filter || 'all') == 'all' }}
+        with:
+          name: cores-linux-x86_64
+          path: dist/linux-x86_64
+          retention-days: 30
+          if-no-files-found: error
+
+  android-arm64:
+    if: ${{ (inputs.platform || 'all') == 'all' || inputs.platform == 'remote' || inputs.platform == 'android' }}
+    name: Android arm64-v8a Cores
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: '1.97.1'
+          targets: aarch64-linux-android
+
+      - name: Install Android NDK 30 & build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build nasm libclang-dev glslang-tools
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-37.0' 'ndk;30.0.16248370' 'build-tools;36.0.0'
+
+      - name: Build all Android ARM64 cores
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/30.0.16248370
+        run: |
+          filter="${{ inputs.core_filter || 'all' }}"
+          if [[ "$filter" == "all" ]]; then
+            bash scripts/build-cores-android.sh dist/android/jniLibs dist/android/assets
+          else
+            bash scripts/build-cores-android.sh dist/android/jniLibs dist/android/assets "$filter"
+          fi
+
+      - name: Audit 16 KiB ELF alignment, static STL, symbols, and provenance
+        if: ${{ (inputs.core_filter || 'all') == 'all' }}
+        env:
+          REBUILT: "true"
+        run: |
+          bin=$(dirname "$ANDROID_HOME"/ndk/30.0.16248370/toolchains/llvm/prebuilt/*/bin/llvm-readelf)
+          for lib in dist/android/jniLibs/arm64-v8a/lib*_libretro.so; do
+            "$bin/llvm-readelf" -h "$lib" | grep 'Machine:.*AArch64'
+            "$bin/llvm-readelf" -lW "$lib" | awk '$1=="LOAD"{n++; if ($NF!="0x4000" && $NF!="0x10000") bad=1} END{exit (!n || bad)}'
+            if "$bin/llvm-readelf" -d "$lib" | grep -F 'libc++_shared.so' >/dev/null; then
+              echo "Unbundled libc++ dependency in $lib" >&2; exit 1
+            fi
+            "$bin/llvm-nm" -D --defined-only "$lib" > /tmp/syms.txt
+            for sym in retro_api_version retro_init retro_get_system_info retro_load_game retro_run retro_unload_game retro_deinit; do
+              grep -E " T ${sym}(@@[^ ]+)?$" /tmp/syms.txt >/dev/null || { echo "$lib missing $sym" >&2; exit 1; }
+            done
+          done
+          cp LICENSE dist/android/assets/licenses/RetroBox-LICENSE
+          cp THIRD_PARTY.md dist/android/assets/licenses/THIRD_PARTY.md
+          python3 scripts/core_provenance.py record android
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ (inputs.core_filter || 'all') == 'all' }}
+        with:
+          name: cores-android-arm64
+          path: dist/android
+          retention-days: 30
+          if-no-files-found: error

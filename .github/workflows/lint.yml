@@ -1,0 +1,28 @@
+name: RetroBoxCore Lint & Manifest Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+      - name: Verify submodule manifests, gitlinks, patches, and script pins
+        run: python3 scripts/verify-submodules.py
+      - name: Run core input & provenance unit tests
+        run: python3 scripts/test_core_inputs.py
+      - name: Check shell script syntax
+        run: for script in scripts/*.sh; do bash -n "$script" || exit 1; done
+      - name: Validate workflow YAML files
+        run: |
+          ruby -ryaml -e 'Dir[".github/workflows/*.yml"].sort.each { |f| YAML.load_file(f); puts "OK #{f}" }'

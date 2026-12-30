@@ -1,0 +1,17 @@
+# Build intermediates, staged binaries, and download caches
+/build/
+/cache/
+/dist/
+
+# System artifacts
+.DS_Store
+__pycache__/
+*.pyc
+*.pyo
+
+# Compiled binaries if built directly at root
+*.dylib
+*.dll
+*.so
+*.apk
+*.aab

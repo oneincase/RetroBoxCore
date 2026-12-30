@@ -1,0 +1,426 @@
+{
+  "schema": 1,
+  "description": "RetroBoxCore unified manifest: 27 pinned Git submodules covering 26 Libretro cores / 28 platforms across macOS, Linux, Windows, and Android.",
+  "submodules": {
+    "fceumm": {
+      "path": "cores/fceumm",
+      "repo": "https://github.com/libretro/libretro-fceumm.git",
+      "rev": "e13f3b02101e8e2a73633dd4f86c5a2ee2def8df",
+      "source_sha256": "1db43e7982549d60460e821f48532d140cdf3268658ee68aadea96cd1e27a17a",
+      "submodules": false,
+      "core_stem": "fceumm_libretro",
+      "platforms": ["nes"],
+      "targets": ["macos", "linux", "windows", "android"],
+      "desktop_source": "source",
+      "license": "GPL-2.0",
+      "patches": {}
+    },
+    "gambatte": {
+      "path": "cores/gambatte",
+      "repo": "https://github.com/libretro/Gambatte-libretro.git",
+      "rev": "5ab5012179b54dd2f8c142f324d3e714c98cecac",
+      "source_sha256": "a3191daedd1f7f27b5f6ccd5a298ef1829083a0599f340eeee968907836102c3",
+      "submodules": false,
+      "core_stem": "gambatte_libretro",
+      "platforms": ["gb"],
+      "targets": ["macos", "linux", "windows", "android"],
+      "desktop_source": "buildbot",
+      "license": "GPL-2.0",
+      "patches": {}
+    },
+    "mgba": {
+      "path": "cores/mgba",
+      "repo": "https://github.com/libretro/mgba.git",
+      "rev": "0756cfb071bf1031b60777cfa02efa360a015c32",
+      "source_sha256": "c4364e8f998c265d6af75362185ffb55cd2903aa2b951d86e2bee8b0d21034f8",
+      "submodules": false,
+      "core_stem": "mgba_libretro",
+      "platforms": ["gba"],
+      "targets": ["macos", "linux", "windows", "android"],
+      "desktop_source": "buildbot",
+      "license": "MPL-2.0",
+      "patches": {}
+    },
+    "snes9x": {
+      "path": "cores/snes9x",
+      "repo": "https://github.com/libretro/snes9x.git",
+      "rev": "af870e0e46e02c64818d02db221040cc06d4aafc",
+      "source_sha256": "fb00fd185361db48c699550730ec6cd0523e068fdd017632b9d5c951719b4448",
+      "submodules": false,
+      "core_stem": "snes9x_libretro",
+      "platforms": ["snes"],
+      "targets": ["macos", "linux", "windows", "android"],
+      "desktop_source": "buildbot",
+      "license": "Snes9x Custom (non-commercial)",
+      "patches": {}
+    },
+    "genesis_plus_gx": {
+      "path": "cores/genesis_plus_gx",
+      "repo": "https://github.com/libretro/Genesis-Plus-GX.git",
+      "rev": "5d0164bc3f6795c84bc1f0035554743d14604acc",
+      "source_sha256": "d8999bce1aee68488f95e02e21b2000406cc91611768c93c84a4aa9925e78b90",
+      "submodules": false,
+      "core_stem": "genesis_plus_gx_libretro",
+      "platforms": ["megadrive", "segacd", "sms", "gg"],
+      "targets": ["macos", "linux", "windows", "android"],
+      "desktop_source": "buildbot",
+      "license": "Custom (non-commercial)",
+      "patches": {}
+    },
+    "mednafen_pce": {
+      "path": "cores/mednafen_pce",
+      "repo": "https://github.com/libretro/beetle-pce-libretro.git",
+      "rev": "5cafa6cdf071e5017e2399efb093b21ee1bb90a2",
+      "source_sha256": "041635cd51085deceb3e7273786c4976cd87eb1002caf14a9d6907b8d41660e5",
+      "submodules": false,
+      "core_stem": "mednafen_pce_libretro",
+      "platforms": ["pce"],
+      "targets": ["macos", "linux", "windows", "android"],
+      "desktop_source": "buildbot",
+      "license": "GPL-2.0",
+      "patches": {}
+    },
+    "fbneo": {
+      "path": "cores/fbneo",
+      "repo": "https://github.com/libretro/FBNeo.git",
+      "rev": "a559778bdc4566fe6fa6c27947a320200faf7778",
+      "source_sha256": "7be409cbe4db22a36d32840c267d9db85f9d6466486be9c611b5032a62b38279",
+      "submodules": false,
+      "core_stem": "fbneo_libretro",
+      "platforms": ["arcade"],
+      "targets": ["macos", "linux", "windows", "android"],
+      "desktop_source": "source",
+      "windows_source": "buildbot",
+      "license": "FBNeo Custom (non-commercial)",
+      "patches": {
+        "common": ["patches/fbneo/fbneo-neomahjong-dip-offset.patch"]
+      }
+    },
+    "mame2003_plus": {
+      "path": "cores/mame2003_plus",
+      "repo": "https://github.com/libretro/mame2003-plus-libretro.git",
+      "rev": "d8f78d701e03bb2b9bf04d19557afe12ac916a3e",
+      "source_sha256": "a9e1986043efa24fef6c670f3c3a0d4202c2ab3cd6ef454cf55541e4523a6568",
+      "submodules": false,
+      "core_stem": "mame2003_plus_libretro",
+      "platforms": ["arcade"],
+      "targets": ["macos", "linux", "windows", "android"],
+      "desktop_source": "buildbot",
+      "license": "MAME Custom (non-commercial)",
+      "patches": {}
+    },
+    "pcsx_rearmed": {
+      "path": "cores/pcsx_rearmed",
+      "repo": "https://github.com/libretro/pcsx_rearmed.git",
+      "rev": "e18c57469424764a191275868fa292da5899cb42",
+      "source_sha256": "cab06e724c17d0b5122dcfa735d548f92fc5debc17a3a726ab792b8572024aff",
+      "submodules": true,
+      "core_stem": "pcsx_rearmed_libretro",
+      "platforms": ["ps1"],
+      "targets": ["macos", "linux", "windows", "android"],
+      "desktop_source": "buildbot",
+      "license": "GPL-3.0",
+      "patches": {}
+    },
+    "ppsspp": {
+      "path": "cores/ppsspp",
+      "repo": "https://github.com/libretro/ppsspp.git",
+      "rev": "7b4ddb426bbe9e287bb7f19b0cfaebb4ea0d41d8",
+      "source_sha256": "b380a0d44adc663741366eb76085383add0d11ef99e7be08d60ed8071f77f352",
+      "submodules": true,
+      "core_stem": "ppsspp_libretro",
+      "platforms": ["psp"],
+      "targets": ["macos", "linux", "windows", "android"],
+      "desktop_source": "buildbot",
+      "license": "GPL-2.0+",
+      "patches": {}
+    },
+    "melonds": {
+      "path": "cores/melonds",
+      "repo": "https://github.com/libretro/melonds.git",
+      "rev": "e67278ed388452bce6d41b54180d26065fd65e21",
+      "source_sha256": "3133286d8df21cbff639f7cb6669ff4c36fa6c7e73e91c2dc7eeccb0305cccb2",
+      "submodules": false,
+      "core_stem": "melonds_libretro",
+      "platforms": ["nds"],
+      "targets": ["macos", "linux", "windows", "android"],
+      "desktop_source": "buildbot",
+      "license": "GPL-3.0",
+      "patches": {}
+    },
+    "stella2014": {
+      "path": "cores/stella2014",
+      "repo": "https://github.com/libretro/stella2014-libretro.git",
+      "rev": "7d1361e407e63f29e52892655069e5fb4096e691",
+      "source_sha256": "c0f5e53f3c21e7760e434784634d44a02e57a30917da5279cfd3add4736afd82",
+      "submodules": false,
+      "core_stem": "stella2014_libretro",
+      "platforms": ["atari2600"],
+      "targets": ["macos", "linux", "windows", "android"],
+      "desktop_source": "buildbot",
+      "license": "GPL-2.0",
+      "patches": {}
+    },
+    "mednafen_wswan": {
+      "path": "cores/mednafen_wswan",
+      "repo": "https://github.com/libretro/beetle-wswan-libretro.git",
+      "rev": "77d26500ac23f7d30ecfd4014a9ce2bdcbe67963",
+      "source_sha256": "7f20c166817acabcec5ad682ced4a567fa9de536027f18c3da520a79c19a4149",
+      "submodules": false,
+      "core_stem": "mednafen_wswan_libretro",
+      "platforms": ["wonderswan"],
+      "targets": ["macos", "linux", "windows", "android"],
+      "desktop_source": "buildbot",
+      "license": "GPL-2.0",
+      "patches": {}
+    },
+    "mednafen_ngp": {
+      "path": "cores/mednafen_ngp",
+      "repo": "https://github.com/libretro/beetle-ngp-libretro.git",
+      "rev": "a50d5ac288a81f2104ddf43195a4efdd15c72227",
+      "source_sha256": "ffeabf2a357548f3a55423d542c31bb1e08571d81d7104f8213df3bfa2eb9c9f",
+      "submodules": false,
+      "core_stem": "mednafen_ngp_libretro",
+      "platforms": ["ngp"],
+      "targets": ["macos", "linux", "windows", "android"],
+      "desktop_source": "buildbot",
+      "license": "GPL-2.0",
+      "patches": {}
+    },
+    "mednafen_pcfx": {
+      "path": "cores/mednafen_pcfx",
+      "repo": "https://github.com/libretro/beetle-pcfx-libretro.git",
+      "rev": "c1650bad5fbdcc3c3ccd45e29e3983e1ccf16cff",
+      "source_sha256": "479b00626f98bf94b60b1041cbfe622b7eb80af280e642fa73ae1a5dfab018d1",
+      "submodules": false,
+      "core_stem": "mednafen_pcfx_libretro",
+      "platforms": ["pcfx"],
+      "targets": ["macos", "linux", "windows", "android"],
+      "desktop_source": "buildbot",
+      "license": "GPL-2.0",
+      "patches": {}
+    },
+    "mednafen_saturn": {
+      "path": "cores/mednafen_saturn",
+      "repo": "https://github.com/libretro/beetle-saturn-libretro.git",
+      "rev": "863e8760cc0a5017419b693821b18b1279f52272",
+      "source_sha256": "bd46716265c6311fde598f0668224fa4774a4b4649066237981f54dd328d93d5",
+      "submodules": false,
+      "core_stem": "mednafen_saturn_libretro",
+      "platforms": ["saturn"],
+      "targets": ["macos", "linux", "windows", "android"],
+      "desktop_source": "buildbot",
+      "license": "GPL-2.0",
+      "patches": {}
+    },
+    "mupen64plus_next": {
+      "path": "cores/mupen64plus_next",
+      "repo": "https://github.com/libretro/mupen64plus-libretro-nx.git",
+      "rev": "8623e490a8773fcb6c10f424cebbdb0ac44e88ea",
+      "source_sha256": "8a1221f45668effab37a0d1cf70585e8eb5b0402637c1dafbed9b6893f0c3533",
+      "submodules": false,
+      "core_stem": "mupen64plus_next_libretro",
+      "platforms": ["n64"],
+      "targets": ["macos", "linux", "windows", "android"],
+      "desktop_source": "buildbot",
+      "license": "GPL-2.0",
+      "patches": {}
+    },
+    "picodrive": {
+      "path": "cores/picodrive",
+      "repo": "https://github.com/libretro/picodrive.git",
+      "rev": "dbdec263599e9aed2a845899ee7e2c32ee74ef0c",
+      "submodules": true,
+      "core_stem": "picodrive_libretro",
+      "platforms": ["32x"],
+      "targets": ["macos", "linux", "windows", "android"],
+      "desktop_source": "buildbot",
+      "license": "PicoDrive Custom (non-commercial)",
+      "patches": {}
+    },
+    "dolphin": {
+      "path": "cores/dolphin",
+      "repo": "https://github.com/libretro/dolphin.git",
+      "rev": "d53ba41be239378f32b449d3afb28ce0bd1baf8b",
+      "submodules": true,
+      "core_stem": "dolphin_libretro",
+      "platforms": ["gc"],
+      "targets": ["macos", "linux", "windows", "android"],
+      "desktop_source": "buildbot",
+      "license": "GPL-2.0+",
+      "patches": {}
+    },
+    "citra": {
+      "path": "cores/citra",
+      "repo": "https://github.com/libretro/citra.git",
+      "rev": "ffd1281b76c0bc1ef3f71c711eed8f2a2b8d1ad3",
+      "submodules": true,
+      "core_stem": "citra_libretro",
+      "platforms": ["3ds"],
+      "targets": ["macos", "linux", "windows", "android"],
+      "desktop_source": "buildbot_or_source",
+      "license": "GPL-2.0+",
+      "patches": {
+        "common": [
+          "patches/citra/citra-libretro-macos-vulkan.patch",
+          "patches/citra/citra-libretro-queue.patch",
+          "patches/citra/citra-libretro-validation.patch",
+          "patches/citra/citra-libretro-savestate.patch",
+          "patches/citra/citra-libretro-devicelost.patch",
+          "patches/citra/citra-libretro-d16rg8.patch",
+          "patches/citra/citra-libretro-swshaders.patch",
+          "patches/citra/citra-libretro-reload3ds.patch",
+          "patches/citra/citra-libretro-resscale.patch"
+        ]
+      }
+    },
+    "cemu": {
+      "path": "cores/cemu",
+      "repo": "https://github.com/libretro/parallel-gx2.git",
+      "branch": "libretro",
+      "rev": "4276022ee50d1164c0c224b99d7dc9b1bca268cd",
+      "android_rev": "2cd86b5072c58cdb467d88bf80273ad499ba0a5c",
+      "submodules": true,
+      "core_stem": "cemu_libretro",
+      "platforms": ["wiiu"],
+      "targets": ["macos", "linux", "windows", "android"],
+      "desktop_source": "source",
+      "license": "MPL-2.0",
+      "patches": {
+        "macos": [
+          "patches/cemu/cemu-libretro-01-metal-headless.patch",
+          "patches/cemu/cemu-libretro-02-metal-backend.patch",
+          "patches/cemu/cemu-libretro-03-metal-fragcoord-and-respack.patch",
+          "patches/cemu/cemu-libretro-04-addon-titles.patch",
+          "patches/cemu/cemu-libretro-05-macos-perf.patch",
+          "patches/cemu/cemu-libretro-06-runtime-mods.patch",
+          "patches/cemu/cemu-libretro-07-shader-warmup.patch",
+          "patches/cemu/cemu-libretro-08-macos-idle.patch"
+        ],
+        "linux": [
+          "patches/cemu/cemu-libretro-04-addon-titles.patch",
+          "patches/cemu/cemu-libretro-06-runtime-mods.patch",
+          "patches/cemu/cemu-libretro-07-shader-warmup.patch"
+        ],
+        "windows": [
+          "patches/cemu/cemu-libretro-04-addon-titles.patch",
+          "patches/cemu/cemu-libretro-06-runtime-mods.patch",
+          "patches/cemu/cemu-libretro-07-shader-warmup.patch"
+        ],
+        "android": [
+          "patches/cemu/cemu-libretro-04-addon-titles.patch",
+          "patches/cemu/cemu-libretro-06-runtime-mods.patch",
+          "patches/cemu/cemu-libretro-07-shader-warmup.patch",
+          "patches/cemu/cemu-libretro-08-android-perf.patch"
+        ]
+      }
+    },
+    "vita3k": {
+      "path": "cores/vita3k",
+      "repo": "https://github.com/WizzardSK/vita3k-libretro.git",
+      "branch": "libretro",
+      "rev": "ce7eba3f2e15b0d300730075f2b0acb16af9495f",
+      "submodules": true,
+      "core_stem": "vita3k_libretro",
+      "platforms": ["psv"],
+      "targets": ["macos", "linux", "windows", "android"],
+      "desktop_source": "source",
+      "license": "GPL-2.0+",
+      "patches": {
+        "macos": ["patches/vita3k/vita3k-libretro-macos-texture-cache.patch"],
+        "linux": ["patches/vita3k/vita3k-libretro-ranges-contains.patch"],
+        "android": ["patches/vita3k/vita3k-libretro-android.patch"]
+      }
+    },
+    "ruffle": {
+      "path": "cores/ruffle",
+      "repo": "https://github.com/JesseTG/ruffle_libretro.git",
+      "rev": "e7a2498f8791ad286e3772cf199814b1722bb75f",
+      "source_sha256": "a2e9329a978067b4ed5fe06f79880b41555b787a2ace89cd03ac1be8e57f3bdc",
+      "submodules": true,
+      "core_stem": "ruffle_libretro",
+      "platforms": ["flash"],
+      "targets": ["macos", "linux", "windows", "android"],
+      "desktop_source": "source",
+      "license": "MIT OR Apache-2.0",
+      "patches": {
+        "common": [
+          "patches/ruffle/ruffle-libretro-wgpu-core-vulkan.patch",
+          "patches/ruffle/ruffle-libretro-navigator.patch",
+          "patches/ruffle/ruffle-libretro-audio.patch"
+        ],
+        "android": [
+          "patches/ruffle/ruffle-libretro-android.patch"
+        ]
+      }
+    },
+    "freej2me": {
+      "path": "cores/freej2me",
+      "repo": "https://github.com/hex007/freej2me.git",
+      "rev": "eb4ac87e9a0b212ba701691eb67ee4892b2b1173",
+      "source_sha256": "a94aa6ea0cf86dc5165e54489e5c2406b5a4ee8d8defa41749c2d1b30842f06c",
+      "submodules": false,
+      "core_stem": "freej2me_libretro",
+      "platforms": ["java"],
+      "targets": ["macos", "linux", "windows", "android"],
+      "desktop_source": "source",
+      "license": "GPL-3.0",
+      "patches": {
+        "macos": [
+          "patches/freej2me/freej2me-macos.patch",
+          "patches/freej2me/freej2me-jdk9-compat.patch",
+          "patches/freej2me/freej2me-hide-dock.patch"
+        ],
+        "linux": [
+          "patches/freej2me/freej2me-jdk9-compat.patch",
+          "patches/freej2me/freej2me-hide-dock.patch"
+        ],
+        "windows": [
+          "patches/freej2me/freej2me-jdk9-compat.patch",
+          "patches/freej2me/freej2me-hide-dock.patch"
+        ],
+        "android": [
+          "patches/freej2me/freej2me-jdk9-compat.patch",
+          "patches/freej2me/freej2me-android.patch"
+        ]
+      }
+    },
+    "parallel_dc": {
+      "path": "cores/parallel_dc",
+      "repo": "https://github.com/libretro/parallel-dc.git",
+      "rev": "5695678b0cff81e62d272eee8d9e8c36645c08e1",
+      "submodules": false,
+      "core_stem": "parallel_dc_libretro",
+      "platforms": ["dreamcast"],
+      "targets": ["macos", "linux", "windows"],
+      "desktop_source": "buildbot",
+      "license": "GPL-2.0",
+      "patches": {}
+    },
+    "flycast": {
+      "path": "cores/flycast",
+      "repo": "https://github.com/flyinghead/flycast.git",
+      "rev": "b515623c6a88a10b76417891119cbe5c02faee23",
+      "submodules": true,
+      "core_stem": "flycast_libretro",
+      "platforms": ["dreamcast"],
+      "targets": ["android"],
+      "desktop_source": "none",
+      "license": "GPL-2.0",
+      "patches": {}
+    },
+    "pcsx2": {
+      "path": "cores/pcsx2",
+      "repo": "https://github.com/libretro/parallel-ps2.git",
+      "rev": "a28c11eaa79e4a25cc7d593d1af1c4c96d698007",
+      "source_sha256": "a639133aec0b2dc2c16350dba877d788925f9a0fb1001ab69620e289651bb0d5",
+      "submodules": false,
+      "core_stem": "pcsx2_libretro",
+      "platforms": ["ps2"],
+      "targets": ["macos", "linux", "windows", "android"],
+      "desktop_source": "buildbot",
+      "license": "GPL-3.0",
+      "patches": {}
+    }
+  }
+}

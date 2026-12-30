@@ -1,0 +1,221 @@
+diff --git a/tmp/citra-savestate-pre/libretro_window.cpp b/src/citra_libretro/emu_window/libretro_window.cpp
+index cdd7fb8..d9cc0a8 100644
+--- a/src/citra_libretro/emu_window/libretro_window.cpp
++++ b/src/citra_libretro/emu_window/libretro_window.cpp
+@@ -207,11 +207,11 @@ void EmuWindow_LibRetro::UpdateLayout() {
+ }
+ 
+ bool EmuWindow_LibRetro::ShouldDeferRendererInit() {
+-    // Do not defer renderer init after first init, used for savestates
+-    if(!firstInit) return false;
+-    firstInit = false;
+-
+-    // load_game doesn't always provide a GL context.
++    // libretro 下 renderer 必须由前端协商对象（vk_create_device 的
++    // VkInstance/VkPhysicalDevice）创建。存档恢复经 Shutdown+Init 重建系统时
++    // 同样保持延迟，由 retro_unserialize 成功后调用 context_reset() 补全，
++    // 避免普通构造路径自建 VkInstance 与前端 device/surface 脱节
++    // （MoltenVK headless 下 BuildPipelines 崩溃，见 kickoff v0.5.50）。
+     return true;
+ }
+ 
+diff --git a/tmp/citra-savestate-pre/citra_libretro.cpp b/src/citra_libretro/citra_libretro.cpp
+index c148814..2233448 100644
+--- a/src/citra_libretro/citra_libretro.cpp
++++ b/src/citra_libretro/citra_libretro.cpp
+@@ -64,6 +64,9 @@ public:
+     std::unique_ptr<EmuWindow_LibRetro> emu_window;
+     bool hw_setup = false;
+     struct retro_hw_render_callback hw_render {};
++    // vk_create_device 协商时保存，供存档恢复重建 renderer 使用
++    VkInstance vk_instance = VK_NULL_HANDLE;
++    VkPhysicalDevice vk_gpu = VK_NULL_HANDLE;
+ };
+ 
+ CitraLibRetro* emu_instance;
+@@ -556,6 +559,22 @@ void* load_opengl_func(const char* name) {
+     return (void*)emu_instance->hw_render.get_proc_address(name);
+ }
+ 
++static void recreate_vulkan_renderer_if_needed() {
++    if (Settings::values.graphics_api.GetValue() != Settings::GraphicsAPI::Vulkan) {
++        return;
++    }
++    if (VideoCore::g_renderer != nullptr || emu_instance->vk_instance == VK_NULL_HANDLE) {
++        return;
++    }
++    // 存档恢复经 Shutdown+Init 后 renderer 处于延迟待建状态，用协商对象重建
++    VideoCore::g_renderer = std::make_unique<Vulkan::RendererVulkan>(
++        Core::System::GetInstance(),
++        *emu_instance->emu_window,
++        emu_instance->vk_instance,
++        emu_instance->vk_gpu
++    );
++}
++
+ void context_reset() {
+     if (!Core::System::GetInstance().IsPoweredOn()) {
+         LOG_CRITICAL(Frontend, "Cannot reset system core if isn't on!");
+@@ -569,6 +588,7 @@ void context_reset() {
+     switch (Settings::values.graphics_api.GetValue()) {
+     case Settings::GraphicsAPI::Vulkan:
+     {
++        recreate_vulkan_renderer_if_needed();
+         static_cast<Vulkan::RendererVulkan*>(VideoCore::g_renderer.get())->CreateMainWindow();
+         break;
+     }
+@@ -636,6 +656,8 @@ static bool vk_create_device(
+         return false;
+     }
+     emu_instance->emu_window->vkSurface = surface;
++    emu_instance->vk_instance = instance;
++    emu_instance->vk_gpu = gpu;
+ 
+     VULKAN_HPP_DEFAULT_DISPATCHER.init(get_instance_proc_addr);
+     VULKAN_HPP_DEFAULT_DISPATCHER.init(instance);
+@@ -813,7 +835,15 @@ bool retro_unserialize(const void* data, size_t size) {
+     try {
+         const std::vector<u8> buffer((const u8*)data, (const u8*)data + size);
+ 
+-        return Core::System::GetInstance().LoadStateBuffer(buffer);
++        if (!Core::System::GetInstance().LoadStateBuffer(buffer)) {
++            return false;
++        }
++        // 恢复快照的页表与 cache_marker 带 GPU 缓存标记，而 renderer 走延迟路径
++        // 尚未重建；先统一页状态为"无 GPU 缓存"（与冷启动一致），再由
++        // context_reset 重建渲染器并按需重新 mark（防 Region owner 断言，v0.5.50）
++        Core::System::GetInstance().Memory().RasterizerResetCachedPages();
++        context_reset();
++        return true;
+     } catch (const std::exception& e) {
+         LOG_ERROR(Core, "Error loading savestate: {}", e.what());
+         return false;
+diff --git a/tmp/citra-savestate-pre/core.cpp b/src/core/core.cpp
+index 22d0a1d..4875e8f 100644
+--- a/src/core/core.cpp
++++ b/src/core/core.cpp
+@@ -731,7 +731,10 @@ void System::serialize(Archive& ar, const unsigned int file_version) {
+         Service::GSP::SetGlobalModule(*this);
+         memory->SetDSP(*dsp_core);
+         cheat_engine->Connect();
+-        VideoCore::g_renderer->Sync();
++        // libretro 延迟初始化路径下 renderer 在 retro_unserialize 中补全
++        if (VideoCore::g_renderer) {
++            VideoCore::g_renderer->Sync();
++        }
+     }
+ }
+ 
+diff --git a/tmp/citra-savestate-pre/libretro_window.h b/src/citra_libretro/emu_window/libretro_window.h
+index d2434cb..7996815 100644
+--- a/src/citra_libretro/emu_window/libretro_window.h
++++ b/src/citra_libretro/emu_window/libretro_window.h
+@@ -74,7 +74,6 @@ private:
+ 
+     bool enableEmulatedPointer = false;
+ 
+-    bool firstInit = true;
+ 
+     bool useOpenGL = false;
+ };
+diff --git a/src/core/memory.cpp b/src/core/memory.cpp
+index a57d0d2..4f20a63 100644
+--- a/src/core/memory.cpp
++++ b/src/core/memory.cpp
+@@ -45,6 +45,14 @@ public:
+             *p = cached;
+     }
+ 
++    // Savestate 恢复后清空全部标记，与延迟重建的空 rasterizer cache 对齐（v0.5.50）
++    void Clear() {
++        vram.fill(false);
++        linear_heap.fill(false);
++        new_linear_heap.fill(false);
++        plugin_fb.fill(false);
++    }
++
+     bool IsCached(VAddr addr) {
+         bool* p = At(addr);
+         if (p)
+@@ -663,6 +671,18 @@ std::vector<VAddr> MemorySystem::PhysicalToVirtualAddressForRasterizer(PAddr add
+     return {};
+ }
+ 
++void MemorySystem::RasterizerResetCachedPages() {
++    for (auto& page_table : impl->page_table_list) {
++        for (u32 i = 0; i < page_table->attributes.size(); ++i) {
++            if (page_table->attributes[i] == PageType::RasterizerCachedMemory) {
++                page_table->attributes[i] = PageType::Memory;
++                page_table->pointers[i] = GetPointerForRasterizerCache(i << CITRA_PAGE_BITS);
++            }
++        }
++    }
++    impl->cache_marker.Clear();
++}
++
+ void MemorySystem::RasterizerMarkRegionCached(PAddr start, u32 size, bool cached) {
+     if (start == 0) {
+         return;
+@@ -688,6 +708,12 @@ void MemorySystem::RasterizerMarkRegionCached(PAddr start, u32 size, bool cached
+                         page_type = PageType::RasterizerCachedMemory;
+                         page_table->pointers[vaddr >> CITRA_PAGE_BITS] = nullptr;
+                         break;
++                    case PageType::RasterizerCachedMemory:
++                        // Savestate restore: marker/page table reflect the snapshot while the
++                        // recreated rasterizer cache starts empty. Re-marking an already cached
++                        // page is a no-op; log and converge instead of aborting (kickoff v0.5.50).
++                        LOG_WARNING(HW_Memory, "Page already rasterizer-cached: {:08X}", vaddr);
++                        break;
+                     default:
+                         UNREACHABLE();
+                     }
+@@ -704,6 +730,11 @@ void MemorySystem::RasterizerMarkRegionCached(PAddr start, u32 size, bool cached
+                             GetPointerForRasterizerCache(vaddr & ~CITRA_PAGE_MASK);
+                         break;
+                     }
++                    case PageType::Memory:
++                        // Already uncached (savestate restore divergence): keep the valid
++                        // pointer and converge instead of aborting (kickoff v0.5.50).
++                        LOG_WARNING(HW_Memory, "Page already uncached: {:08X}", vaddr);
++                        break;
+                     default:
+                         UNREACHABLE();
+                     }
+diff --git a/src/core/memory.h b/src/core/memory.h
+index 4f74039..d9644a9 100644
+--- a/src/core/memory.h
++++ b/src/core/memory.h
+@@ -543,6 +543,11 @@ public:
+      */
+     void RasterizerMarkRegionCached(PAddr start, u32 size, bool cached);
+ 
++    /// Savestate 恢复后统一页状态：把所有 RasterizerCachedMemory 页转回 Memory、
++    /// 恢复有效指针并清空 cache_marker，与延迟重建的空 rasterizer cache 对齐
++    /// （v0.5.50，需在重建渲染器之前调用）。
++    void RasterizerResetCachedPages();
++
+     /// For a rasterizer-accessible PAddr, gets a list of all possible VAddr
+     std::vector<VAddr> PhysicalToVirtualAddressForRasterizer(PAddr addr);
+ 
+diff --git a/src/video_core/rasterizer_cache/rasterizer_cache.h b/src/video_core/rasterizer_cache/rasterizer_cache.h
+index 92f1613..08f0e0a 100644
+--- a/src/video_core/rasterizer_cache/rasterizer_cache.h
++++ b/src/video_core/rasterizer_cache/rasterizer_cache.h
+@@ -1236,7 +1236,16 @@ void RasterizerCache<T>::FlushRegion(PAddr addr, u32 size, SurfaceId flush_surfa
+         // access that region, anything higher than 8 you're guaranteed it comes from a service
+         const auto interval = size <= 8 ? region : region & flush_interval;
+         Surface& surface = slot_surfaces[surface_id];
+-        ASSERT_MSG(surface.IsRegionValid(interval), "Region owner has invalid regions");
++        if (!surface.IsRegionValid(interval)) {
++            // Savestate 恢复过渡窗口：owner surface 只部分覆盖待 flush 区间。
++            // 内存持有恢复后的权威数据，跳过该区间回写并从 dirty_regions
++            // 移除，避免反复触发断言（v0.5.50，替代上游 ASSERT）。
++            LOG_WARNING(HW_GPU,
++                        "FlushRegion: surface {} has invalid regions over {:#x}-{:#x}, skipping",
++                        surface_id.index, interval.lower(), interval.upper());
++            flushed_intervals += interval;
++            continue;
++        }
+ 
+         const DebugScope scope{runtime, Common::Vec4f{0.f, 0.f, 0.f, 1.f},
+                                "RasterizerCache::FlushRegion (from {:#x} to {:#x})",

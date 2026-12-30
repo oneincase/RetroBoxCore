@@ -1,0 +1,78 @@
+name: Review desktop core inputs
+
+on:
+  workflow_dispatch:
+    inputs:
+      export_locked:
+        description: "Export verified locked archives for local release builds"
+        type: boolean
+        default: false
+      prime:
+        description: Verify locked inputs and populate the shared build cache
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  export-locked:
+    if: inputs.export_locked
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v4
+        with:
+          path: cache/core-inputs
+          enableCrossOsArchive: true
+          key: core-inputs-v1-${{ hashFiles('manifests/core-inputs-v1.json') }}
+          fail-on-cache-miss: true
+      - name: Recheck each archive and its core before export
+        run: python3 scripts/core_inputs.py export-locked build/locked
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reviewed-core-inputs
+          path: build/locked/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  snapshot:
+    if: ${{ !inputs.export_locked }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Capture candidate and retain the exact reviewed bytes
+        if: ${{ !inputs.prime }}
+        run: python3 scripts/core_snapshot.py --keep-archives
+      - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.prime }}
+        with:
+          name: candidate-core-inputs
+          path: core-inputs-v1.json
+          if-no-files-found: error
+      - name: Compare candidate with committed lock
+        id: compare
+        run: |
+          if cmp -s core-inputs-v1.json manifests/core-inputs-v1.json; then
+            echo "match=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Verify locked archives and Linux tools
+        if: inputs.prime || steps.compare.outputs.match == 'true'
+        run: |
+          python3 scripts/core_inputs.py prime
+          for tool in appimagetool runtime llvm.sh; do
+            python3 scripts/core_inputs.py tool "$tool" "$RUNNER_TEMP/$tool"
+          done
+      - uses: actions/cache/save@v4
+        if: inputs.prime || steps.compare.outputs.match == 'true'
+        with:
+          path: cache/core-inputs
+          enableCrossOsArchive: true
+          key: core-inputs-v1-${{ hashFiles('manifests/core-inputs-v1.json') }}

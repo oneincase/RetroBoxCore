@@ -1,0 +1,110 @@
+[submodule "cores/fceumm"]
+	path = cores/fceumm
+	url = https://github.com/libretro/libretro-fceumm.git
+	shallow = true
+[submodule "cores/gambatte"]
+	path = cores/gambatte
+	url = https://github.com/libretro/Gambatte-libretro.git
+	shallow = true
+[submodule "cores/mgba"]
+	path = cores/mgba
+	url = https://github.com/libretro/mgba.git
+	shallow = true
+[submodule "cores/snes9x"]
+	path = cores/snes9x
+	url = https://github.com/libretro/snes9x.git
+	shallow = true
+[submodule "cores/genesis_plus_gx"]
+	path = cores/genesis_plus_gx
+	url = https://github.com/libretro/Genesis-Plus-GX.git
+	shallow = true
+[submodule "cores/mednafen_pce"]
+	path = cores/mednafen_pce
+	url = https://github.com/libretro/beetle-pce-libretro.git
+	shallow = true
+[submodule "cores/fbneo"]
+	path = cores/fbneo
+	url = https://github.com/libretro/FBNeo.git
+	shallow = true
+[submodule "cores/mame2003_plus"]
+	path = cores/mame2003_plus
+	url = https://github.com/libretro/mame2003-plus-libretro.git
+	shallow = true
+[submodule "cores/pcsx_rearmed"]
+	path = cores/pcsx_rearmed
+	url = https://github.com/libretro/pcsx_rearmed.git
+	shallow = true
+[submodule "cores/ppsspp"]
+	path = cores/ppsspp
+	url = https://github.com/libretro/ppsspp.git
+	shallow = true
+[submodule "cores/melonds"]
+	path = cores/melonds
+	url = https://github.com/libretro/melonds.git
+	shallow = true
+[submodule "cores/stella2014"]
+	path = cores/stella2014
+	url = https://github.com/libretro/stella2014-libretro.git
+	shallow = true
+[submodule "cores/mednafen_wswan"]
+	path = cores/mednafen_wswan
+	url = https://github.com/libretro/beetle-wswan-libretro.git
+	shallow = true
+[submodule "cores/mednafen_ngp"]
+	path = cores/mednafen_ngp
+	url = https://github.com/libretro/beetle-ngp-libretro.git
+	shallow = true
+[submodule "cores/mednafen_pcfx"]
+	path = cores/mednafen_pcfx
+	url = https://github.com/libretro/beetle-pcfx-libretro.git
+	shallow = true
+[submodule "cores/mednafen_saturn"]
+	path = cores/mednafen_saturn
+	url = https://github.com/libretro/beetle-saturn-libretro.git
+	shallow = true
+[submodule "cores/mupen64plus_next"]
+	path = cores/mupen64plus_next
+	url = https://github.com/libretro/mupen64plus-libretro-nx.git
+	shallow = true
+[submodule "cores/picodrive"]
+	path = cores/picodrive
+	url = https://github.com/libretro/picodrive.git
+	shallow = true
+[submodule "cores/dolphin"]
+	path = cores/dolphin
+	url = https://github.com/libretro/dolphin.git
+	shallow = true
+[submodule "cores/citra"]
+	path = cores/citra
+	url = https://github.com/libretro/citra.git
+	shallow = true
+[submodule "cores/cemu"]
+	path = cores/cemu
+	url = https://github.com/libretro/parallel-gx2.git
+	branch = libretro
+	shallow = true
+[submodule "cores/vita3k"]
+	path = cores/vita3k
+	url = https://github.com/WizzardSK/vita3k-libretro.git
+	branch = libretro
+	shallow = true
+[submodule "cores/ruffle"]
+	path = cores/ruffle
+	url = https://github.com/JesseTG/ruffle_libretro.git
+	shallow = true
+[submodule "cores/freej2me"]
+	path = cores/freej2me
+	url = https://github.com/hex007/freej2me.git
+	shallow = true
+[submodule "cores/parallel_dc"]
+	path = cores/parallel_dc
+	url = https://github.com/libretro/parallel-dc.git
+	shallow = true
+[submodule "cores/flycast"]
+	path = cores/flycast
+	url = https://github.com/flyinghead/flycast.git
+	shallow = true
+[submodule "cores/pcsx2"]
+	path = cores/pcsx2
+	url = https://github.com/libretro/parallel-ps2.git
+	shallow = true
