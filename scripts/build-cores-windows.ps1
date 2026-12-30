@@ -81,17 +81,10 @@ function Stage-Submodule {
 }
 
 function Invoke-PatchFile([string]$WorkDir, [string]$PatchFile) {
-    if (-not (Test-Path $PatchFile)) { return }
-    Push-Location $WorkDir
-    try {
-        & git apply --directory="." $PatchFile 2>$null
-        if ($LASTEXITCODE -ne 0) {
-            & patch -p1 --forward --batch -i $PatchFile
-            if ($LASTEXITCODE -ne 0) { throw "patch failed: $PatchFile" }
-        }
-    } finally {
-        Pop-Location
-    }
+    if (-not (Test-Path $PatchFile)) { throw "Missing patch: $PatchFile" }
+    $relative = [IO.Path]::GetRelativePath($Root, $WorkDir).Replace('\', '/')
+    & git -C $Root apply --ignore-space-change "--directory=$relative" $PatchFile
+    if ($LASTEXITCODE -ne 0) { throw "patch failed: $PatchFile" }
 }
 
 $FreeJ2mePatch = Join-Path $Root "patches\freej2me\freej2me-hide-dock.patch"
