@@ -9,6 +9,7 @@ import sys
 from core_inputs import LOCK, MANIFESTS, ROOT, SCRIPTS, TOOLS, load_lock, require, sha
 
 PATCHES = ROOT / "patches"
+DIST = Path(os.environ.get("RETROBOX_CORE_DIST", ROOT / "dist"))
 TARGETS = {
     "macos": ("macos", "dylib"),
     "windows": ("windows-x86_64", "dll"),
@@ -40,13 +41,13 @@ def inventory(platform, directory):
 
 def platform_dir(platform):
     if platform == "android":
-        return ROOT / "dist/android/jniLibs/arm64-v8a"
-    return ROOT / "dist" / TARGETS[platform][0]
+        return DIST / "android/jniLibs/arm64-v8a"
+    return DIST / TARGETS[platform][0]
 
 
 def build_record(platform, directory):
     if platform == "android":
-        licenses = ROOT / "dist/android/assets/licenses"
+        licenses = DIST / "android/assets/licenses"
     else:
         licenses = directory / "licenses"
     files = {p.relative_to(licenses).as_posix(): sha(p) for p in licenses.rglob("*")
@@ -108,7 +109,7 @@ def build_record(platform, directory):
 
 def check_record(platform, directory, create=False):
     record = build_record(platform, directory)
-    licenses = (ROOT / "dist/android/assets/licenses") if platform == "android" else (directory / "licenses")
+    licenses = (DIST / "android/assets/licenses") if platform == "android" else (directory / "licenses")
     target = licenses / "core-build-v1.json"
     if create:
         target.write_text(json.dumps(record, sort_keys=True, indent=2) + "\n")

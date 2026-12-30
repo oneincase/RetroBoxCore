@@ -326,9 +326,11 @@ jobs:
 
       - name: Build all Android ARM64 cores
         env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/30.0.16248370
+          RETROBOX_ANDROID_UNSTRIPPED_CORE: "1"
+          CORE_FILTER: ${{ inputs.core_filter || 'all' }}
         run: |
-          filter="${{ inputs.core_filter || 'all' }}"
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/30.0.16248370"
+          filter="$CORE_FILTER"
           if [[ "$filter" == "all" ]]; then
             bash scripts/build-cores-android.sh dist/android/jniLibs dist/android/assets
           else
@@ -353,6 +355,7 @@ jobs:
             done
           done
           cp LICENSE dist/android/assets/licenses/RetroBox-LICENSE
+          cp scripts/build-cores-android.sh dist/android/assets/licenses/
           cp THIRD_PARTY.md dist/android/assets/licenses/THIRD_PARTY.md
           python3 scripts/core_provenance.py record android
 

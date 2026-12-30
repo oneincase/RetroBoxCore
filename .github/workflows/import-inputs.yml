@@ -1,0 +1,39 @@
+name: Restore reviewed input cache
+on:
+  workflow_dispatch:
+    inputs:
+      asset_id:
+        description: "Draft asset with the reviewed ZIP archives"
+        type: string
+        required: true
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download from this repository and validate each locked ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ inputs.asset_id }}
+        run: |
+          [[ "$ID" =~ ^[1-9][0-9]*$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/$ID" -H 'Accept: application/octet-stream' > "$RUNNER_TEMP/inputs.zip"
+          PYTHONPATH=scripts python3 - <<'PY'
+          import os, zipfile
+          from core_inputs import CACHE, install, load_lock
+          CACHE.mkdir(parents=True, exist_ok=True)
+          with zipfile.ZipFile(os.environ['RUNNER_TEMP'] + '/inputs.zip') as z:
+              for name, rec in load_lock().items():
+                  dst = CACHE / (rec['sha256'] + '.zip')
+                  dst.write_bytes(z.read(dst.name))
+                  install(name)
+          PY
+      - uses: actions/cache/save@v4
+        with:
+          path: cache/core-inputs
+          enableCrossOsArchive: true
+          key: core-inputs-v1-${{ hashFiles('manifests/core-inputs-v1.json') }}

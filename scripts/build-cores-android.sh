@@ -70,9 +70,10 @@ seed_git_repo() {
         fi
         git -C "$cache" checkout -qf "$rev"
     fi
-    if [[ $# -gt 0 ]]; then
+    if [[ ${1:-} == --all ]]; then shift; fi
+    if [[ -f "$cache/.gitmodules" ]]; then
         git -C "$cache" submodule sync --recursive
-        git -C "$cache" submodule update --init --recursive --depth 1 "$@" \
+        git -C "$cache" submodule update --init --recursive --depth 1 -- "$@" \
             || git -C "$cache" submodule update --init --recursive "$@"
     fi
 }
@@ -540,7 +541,7 @@ build_pcsx_rearmed() {
     local cache="$work/repo"
     local lic_dir="$assets/licenses/pcsx_rearmed"
     mkdir -p "$lic_dir"
-    seed_git_repo "pcsx_rearmed" "https://github.com/libretro/pcsx_rearmed.git" "$rev" "$cache"
+    seed_git_repo "pcsx_rearmed" "https://github.com/libretro/pcsx_rearmed.git" "$rev" "$cache" --all
 
     local build
     build=$(mktemp -d "$work/build.XXXXXX")
