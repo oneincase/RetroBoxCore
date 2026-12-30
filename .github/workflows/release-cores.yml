@@ -39,10 +39,14 @@ jobs:
         env:
           VER: ${{ inputs.version || github.ref_name }}
         run: |
+          VER=${VER#cores-v}
+          [[ "$VER" =~ ^[0-9][0-9a-zA-Z.-]*$ ]]
           mkdir -p release-dist
           for dir in bundles/cores-*; do
             [[ -d "$dir" ]] || continue
             name="$(basename "$dir")"
+            # Actions artifacts lose executable bits on download.
+            if [[ -d "$dir/jre/bin" ]]; then chmod +x "$dir"/jre/bin/*; fi
             tar -C "$dir" -czf "release-dist/retrobox-${name}-${VER}.tar.gz" .
           done
           (cd release-dist && sha256sum *.tar.gz > SHA256SUMS.txt)
@@ -51,4 +55,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event_name == 'push' && github.ref_name || format('cores-v{0}', inputs.version) }}
         run: |
-          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "RetroBoxCore $TAG" --generate-notes release-dist/*
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" --title "RetroBoxCore $TAG" --generate-notes release-dist/*

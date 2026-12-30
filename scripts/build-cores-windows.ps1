@@ -75,7 +75,7 @@ function Stage-Submodule {
     }
     if (Test-Path $dstDir) { Remove-Item -Recurse -Force $dstDir }
     New-Item -ItemType Directory -Force -Path $dstDir | Out-Null
-    & robocopy $subDir $dstDir /E /XD .git build-win build-windows-ninja /NFL /NDL /NJH /NJS /NC /NS | Out-Null
+    & robocopy $subDir $dstDir /E /XF .git /XD .git build-win build-windows-ninja /NFL /NDL /NJH /NJS /NC /NS | Out-Null
     if ($LASTEXITCODE -ge 8) { throw "robocopy staging failed for $Name ($LASTEXITCODE)" }
     return $dstDir
 }
@@ -251,6 +251,8 @@ if ($Filter -eq "all" -or $Filter -eq "freej2me") {
 
 if ($Filter -eq "vita3k" -or ($BuildVita3k -and $Filter -eq "all")) {
     $vita3kDir = Stage-Submodule -Name "vita3k" -Recursive
+    python "$ScriptDir/stage-vita-ffmpeg.py" $vita3kDir
+    if ($LASTEXITCODE -ne 0) { throw "Cannot resolve Vita3K FFmpeg revision" }
     Push-Location $vita3kDir
     $prevPath = $env:Path
     $prevMsystem = $env:MSYSTEM

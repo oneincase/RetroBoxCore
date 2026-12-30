@@ -153,6 +153,7 @@ fi
 
 if [[ "$FILTER" == "vita3k" || ( "$BUILD_VITA3K" == "1" && "$FILTER" == "all" ) ]]; then
   stage_submodule vita3k 1
+  python3 "$SCRIPT_DIR/stage-vita-ffmpeg.py" "$BUILD_ROOT/vita3k"
   vita3k_dir="$BUILD_ROOT/vita3k"
   apply_patch_file "$vita3k_dir" "$ROOT/patches/vita3k/vita3k-libretro-macos-texture-cache.patch"
   (
@@ -215,6 +216,7 @@ if [[ ! -f "$OUT_DIR/libMoltenVK.dylib" ]] && command -v brew >/dev/null 2>&1; t
   mvk_prefix="$(brew --prefix molten-vk 2>/dev/null || true)"
   if [[ -n "$mvk_prefix" && -f "$mvk_prefix/lib/libMoltenVK.dylib" ]]; then
     cp -f "$mvk_prefix/lib/libMoltenVK.dylib" "$OUT_DIR/libMoltenVK.dylib"
+    cp -f "$mvk_prefix/LICENSE" "$OUT_DIR/MoltenVK-LICENSE"
     install_name_tool -id @rpath/libMoltenVK.dylib "$OUT_DIR/libMoltenVK.dylib" 2>/dev/null || true
     codesign -f -s - "$OUT_DIR/libMoltenVK.dylib" >/dev/null 2>&1 || true
     echo "  + libMoltenVK.dylib (from Homebrew)"

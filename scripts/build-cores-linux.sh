@@ -161,6 +161,7 @@ fi
 
 if [[ "$FILTER" == "vita3k" || ( "$BUILD_VITA3K" == "1" && "$FILTER" == "all" ) ]]; then
   stage_submodule vita3k 1
+  python3 "$SCRIPT_DIR/stage-vita-ffmpeg.py" "$BUILD_ROOT/vita3k"
   vita3k_dir="$BUILD_ROOT/vita3k"
   (
     cd "$vita3k_dir"

@@ -53,7 +53,9 @@ def build_record(platform, directory):
     files = {p.relative_to(licenses).as_posix(): sha(p) for p in licenses.rglob("*")
              if p.is_file() and p.name != "core-build-v1.json"}
     if platform == "android":
-        if not {"fceumm/source.tgz", "fceumm/build.txt", "RetroBox-LICENSE", "THIRD_PARTY.md"} <= files.keys():
+        required = {"fceumm/build.txt", "RetroBox-LICENSE", "THIRD_PARTY.md", "build-cores-android.sh"}
+        required.update(name[3:-len("_libretro.so")] + "/source.tgz" for name in expected("android"))
+        if len(expected("android")) != 26 or not required <= files.keys():
             raise ValueError("missing Android source or license metadata")
     elif not {"fceumm/source.tgz", "fceumm/build.txt", "CORES-PROVENANCE.txt"} <= files.keys():
         raise ValueError("missing source or license metadata")
@@ -62,6 +64,8 @@ def build_record(platform, directory):
         SCRIPTS / "build-fceumm.sh",
         SCRIPTS / "build-citra-vulkan.sh",
         SCRIPTS / "core_inputs.py",
+        SCRIPTS / "android_sources.py",
+        SCRIPTS / "stage-vita-ffmpeg.py",
         MANIFESTS / "cores.json",
     ]
     manifest = json.loads((MANIFESTS / "cores.json").read_text(encoding="utf-8"))["submodules"]

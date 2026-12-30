@@ -358,6 +358,7 @@ jobs:
               grep -E " T ${sym}(@@[^ ]+)?$" /tmp/syms.txt >/dev/null || { echo "$lib missing $sym" >&2; exit 1; }
             done
           done
+          python3 scripts/android_sources.py dist/android/assets/licenses
           cp LICENSE dist/android/assets/licenses/RetroBox-LICENSE
           cp scripts/build-cores-android.sh dist/android/assets/licenses/
           cp THIRD_PARTY.md dist/android/assets/licenses/THIRD_PARTY.md

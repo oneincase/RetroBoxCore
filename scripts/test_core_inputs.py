@@ -1,5 +1,8 @@
 """Offline unit tests for RetroBoxCore input locks, snapshot retention, and provenance."""
 import json
+import io
+import tarfile
+import android_sources
 import os
 from pathlib import Path
 import tempfile
@@ -17,6 +20,18 @@ class CoreInputs(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
+
+    def test_source_filter_drops_metadata_and_test_keys(self):
+        archive = self.root / "source.tgz"
+        with tarfile.open(archive, "w:gz") as t:
+            for name in ["test/debug.keystore", "test.p12", "._private", "nested/.git/config", "LICENSE"]:
+                info = tarfile.TarInfo(name)
+                info.size = 3
+                t.addfile(info, io.BytesIO(b"abc"))
+        android_sources.clean(archive)
+        with tarfile.open(archive) as t:
+            self.assertEqual(t.getnames(), ["LICENSE"])
+            self.assertEqual(t.extractfile("LICENSE").read(), b"abc")
 
     def test_transfer_is_offline_and_rejects_tampered_archives(self):
         key = "fixture_libretro.so"
