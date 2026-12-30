@@ -9,7 +9,7 @@ import tempfile
 def clean(path):
     with tempfile.TemporaryDirectory(dir=path.parent) as temp:
         dest = Path(temp) / "source.tgz"
-        with tarfile.open(path, "r|gz") as source, tarfile.open(dest, "w|gz", compresslevel=5) as target:
+        with tarfile.open(path, "r|gz") as source, tarfile.open(dest, "w:gz", compresslevel=5) as target:
             for entry in source:
                 name = PurePosixPath(entry.name)
                 if (name.name.startswith("._") or name.name == ".DS_Store"
