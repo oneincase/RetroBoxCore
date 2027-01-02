@@ -22,7 +22,7 @@ printf '%s\n' "${REV:0:9}" > "$BUILD_SRC/GIT-TAG"
 
 cd "$BUILD_SRC"
 patch_dir="$ROOT/patches/citra"
-for name in macos-vulkan queue validation savestate devicelost d16rg8 swshaders reload3ds resscale; do
+for name in macos-vulkan queue validation savestate devicelost d16rg8 swshaders reload3ds resscale hwasync syncpresent android-resize; do
   patch -p1 --forward --batch < "$patch_dir/citra-libretro-$name.patch"
 done
 

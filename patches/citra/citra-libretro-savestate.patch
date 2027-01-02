@@ -1,4 +1,85 @@
-diff --git a/tmp/citra-savestate-pre/libretro_window.cpp b/src/citra_libretro/emu_window/libretro_window.cpp
+diff --git a/src/citra_libretro/citra_libretro.cpp b/src/citra_libretro/citra_libretro.cpp
+index c148814..2892935 100644
+--- a/src/citra_libretro/citra_libretro.cpp
++++ b/src/citra_libretro/citra_libretro.cpp
+@@ -64,6 +64,10 @@ public:
+     std::unique_ptr<EmuWindow_LibRetro> emu_window;
+     bool hw_setup = false;
+     struct retro_hw_render_callback hw_render {};
++    // vk_create_device 协商时保存，供存档恢复重建 renderer 使用
++    VkInstance vk_instance = VK_NULL_HANDLE;
++    VkPhysicalDevice vk_gpu = VK_NULL_HANDLE;
++    VkDevice vk_device = VK_NULL_HANDLE;
+ };
+ 
+ CitraLibRetro* emu_instance;
+@@ -556,6 +560,23 @@ void* load_opengl_func(const char* name) {
+     return (void*)emu_instance->hw_render.get_proc_address(name);
+ }
+ 
++static void recreate_vulkan_renderer_if_needed() {
++    if (Settings::values.graphics_api.GetValue() != Settings::GraphicsAPI::Vulkan) {
++        return;
++    }
++    if (VideoCore::g_renderer != nullptr || emu_instance->vk_instance == VK_NULL_HANDLE) {
++        return;
++    }
++    // 存档恢复经 Shutdown+Init 后 renderer 处于延迟待建状态，用协商对象重建
++    VideoCore::g_renderer = std::make_unique<Vulkan::RendererVulkan>(
++        Core::System::GetInstance(),
++        *emu_instance->emu_window,
++        emu_instance->vk_instance,
++        emu_instance->vk_gpu,
++        emu_instance->vk_device
++    );
++}
++
+ void context_reset() {
+     if (!Core::System::GetInstance().IsPoweredOn()) {
+         LOG_CRITICAL(Frontend, "Cannot reset system core if isn't on!");
+@@ -569,6 +590,7 @@ void context_reset() {
+     switch (Settings::values.graphics_api.GetValue()) {
+     case Settings::GraphicsAPI::Vulkan:
+     {
++        recreate_vulkan_renderer_if_needed();
+         static_cast<Vulkan::RendererVulkan*>(VideoCore::g_renderer.get())->CreateMainWindow();
+         break;
+     }
+@@ -636,6 +658,8 @@ static bool vk_create_device(
+         return false;
+     }
+     emu_instance->emu_window->vkSurface = surface;
++    emu_instance->vk_instance = instance;
++    emu_instance->vk_gpu = gpu;
+ 
+     VULKAN_HPP_DEFAULT_DISPATCHER.init(get_instance_proc_addr);
+     VULKAN_HPP_DEFAULT_DISPATCHER.init(instance);
+@@ -649,6 +673,7 @@ static bool vk_create_device(
+     Vulkan::Instance* vkInstance = static_cast<Vulkan::RendererVulkan*>(VideoCore::g_renderer.get())->GetInstance();
+     context->gpu = vkInstance->GetPhysicalDevice();
+     context->device = vkInstance->GetDevice();
++    emu_instance->vk_device = context->device;
+     context->queue = vkInstance->GetGraphicsQueue();
+     context->queue_family_index = vkInstance->GetGraphicsQueueFamilyIndex();
+     context->presentation_queue = context->queue;
+@@ -813,7 +838,15 @@ bool retro_unserialize(const void* data, size_t size) {
+     try {
+         const std::vector<u8> buffer((const u8*)data, (const u8*)data + size);
+ 
+-        return Core::System::GetInstance().LoadStateBuffer(buffer);
++        if (!Core::System::GetInstance().LoadStateBuffer(buffer)) {
++            return false;
++        }
++        // 恢复快照的页表与 cache_marker 带 GPU 缓存标记，而 renderer 走延迟路径
++        // 尚未重建；先统一页状态为"无 GPU 缓存"（与冷启动一致），再由
++        // context_reset 重建渲染器并按需重新 mark（防 Region owner 断言，v0.5.50）
++        Core::System::GetInstance().Memory().RasterizerResetCachedPages();
++        context_reset();
++        return true;
+     } catch (const std::exception& e) {
+         LOG_ERROR(Core, "Error loading savestate: {}", e.what());
+         return false;
+diff --git a/src/citra_libretro/emu_window/libretro_window.cpp b/src/citra_libretro/emu_window/libretro_window.cpp
 index cdd7fb8..d9cc0a8 100644
 --- a/src/citra_libretro/emu_window/libretro_window.cpp
 +++ b/src/citra_libretro/emu_window/libretro_window.cpp
@@ -19,78 +100,19 @@ index cdd7fb8..d9cc0a8 100644
      return true;
  }
  
-diff --git a/tmp/citra-savestate-pre/citra_libretro.cpp b/src/citra_libretro/citra_libretro.cpp
-index c148814..2233448 100644
---- a/src/citra_libretro/citra_libretro.cpp
-+++ b/src/citra_libretro/citra_libretro.cpp
-@@ -64,6 +64,9 @@ public:
-     std::unique_ptr<EmuWindow_LibRetro> emu_window;
-     bool hw_setup = false;
-     struct retro_hw_render_callback hw_render {};
-+    // vk_create_device 协商时保存，供存档恢复重建 renderer 使用
-+    VkInstance vk_instance = VK_NULL_HANDLE;
-+    VkPhysicalDevice vk_gpu = VK_NULL_HANDLE;
+diff --git a/src/citra_libretro/emu_window/libretro_window.h b/src/citra_libretro/emu_window/libretro_window.h
+index d2434cb..7996815 100644
+--- a/src/citra_libretro/emu_window/libretro_window.h
++++ b/src/citra_libretro/emu_window/libretro_window.h
+@@ -74,7 +74,6 @@ private:
+ 
+     bool enableEmulatedPointer = false;
+ 
+-    bool firstInit = true;
+ 
+     bool useOpenGL = false;
  };
- 
- CitraLibRetro* emu_instance;
-@@ -556,6 +559,22 @@ void* load_opengl_func(const char* name) {
-     return (void*)emu_instance->hw_render.get_proc_address(name);
- }
- 
-+static void recreate_vulkan_renderer_if_needed() {
-+    if (Settings::values.graphics_api.GetValue() != Settings::GraphicsAPI::Vulkan) {
-+        return;
-+    }
-+    if (VideoCore::g_renderer != nullptr || emu_instance->vk_instance == VK_NULL_HANDLE) {
-+        return;
-+    }
-+    // 存档恢复经 Shutdown+Init 后 renderer 处于延迟待建状态，用协商对象重建
-+    VideoCore::g_renderer = std::make_unique<Vulkan::RendererVulkan>(
-+        Core::System::GetInstance(),
-+        *emu_instance->emu_window,
-+        emu_instance->vk_instance,
-+        emu_instance->vk_gpu
-+    );
-+}
-+
- void context_reset() {
-     if (!Core::System::GetInstance().IsPoweredOn()) {
-         LOG_CRITICAL(Frontend, "Cannot reset system core if isn't on!");
-@@ -569,6 +588,7 @@ void context_reset() {
-     switch (Settings::values.graphics_api.GetValue()) {
-     case Settings::GraphicsAPI::Vulkan:
-     {
-+        recreate_vulkan_renderer_if_needed();
-         static_cast<Vulkan::RendererVulkan*>(VideoCore::g_renderer.get())->CreateMainWindow();
-         break;
-     }
-@@ -636,6 +656,8 @@ static bool vk_create_device(
-         return false;
-     }
-     emu_instance->emu_window->vkSurface = surface;
-+    emu_instance->vk_instance = instance;
-+    emu_instance->vk_gpu = gpu;
- 
-     VULKAN_HPP_DEFAULT_DISPATCHER.init(get_instance_proc_addr);
-     VULKAN_HPP_DEFAULT_DISPATCHER.init(instance);
-@@ -813,7 +835,15 @@ bool retro_unserialize(const void* data, size_t size) {
-     try {
-         const std::vector<u8> buffer((const u8*)data, (const u8*)data + size);
- 
--        return Core::System::GetInstance().LoadStateBuffer(buffer);
-+        if (!Core::System::GetInstance().LoadStateBuffer(buffer)) {
-+            return false;
-+        }
-+        // 恢复快照的页表与 cache_marker 带 GPU 缓存标记，而 renderer 走延迟路径
-+        // 尚未重建；先统一页状态为"无 GPU 缓存"（与冷启动一致），再由
-+        // context_reset 重建渲染器并按需重新 mark（防 Region owner 断言，v0.5.50）
-+        Core::System::GetInstance().Memory().RasterizerResetCachedPages();
-+        context_reset();
-+        return true;
-     } catch (const std::exception& e) {
-         LOG_ERROR(Core, "Error loading savestate: {}", e.what());
-         return false;
-diff --git a/tmp/citra-savestate-pre/core.cpp b/src/core/core.cpp
+diff --git a/src/core/core.cpp b/src/core/core.cpp
 index 22d0a1d..4875e8f 100644
 --- a/src/core/core.cpp
 +++ b/src/core/core.cpp
@@ -106,18 +128,6 @@ index 22d0a1d..4875e8f 100644
      }
  }
  
-diff --git a/tmp/citra-savestate-pre/libretro_window.h b/src/citra_libretro/emu_window/libretro_window.h
-index d2434cb..7996815 100644
---- a/src/citra_libretro/emu_window/libretro_window.h
-+++ b/src/citra_libretro/emu_window/libretro_window.h
-@@ -74,7 +74,6 @@ private:
- 
-     bool enableEmulatedPointer = false;
- 
--    bool firstInit = true;
- 
-     bool useOpenGL = false;
- };
 diff --git a/src/core/memory.cpp b/src/core/memory.cpp
 index a57d0d2..4f20a63 100644
 --- a/src/core/memory.cpp
@@ -219,3 +229,108 @@ index 92f1613..08f0e0a 100644
  
          const DebugScope scope{runtime, Common::Vec4f{0.f, 0.f, 0.f, 1.f},
                                 "RasterizerCache::FlushRegion (from {:#x} to {:#x})",
+diff --git a/src/video_core/renderer_vulkan/renderer_vulkan.cpp b/src/video_core/renderer_vulkan/renderer_vulkan.cpp
+index a36a32e..fd40c4d 100644
+--- a/src/video_core/renderer_vulkan/renderer_vulkan.cpp
++++ b/src/video_core/renderer_vulkan/renderer_vulkan.cpp
+@@ -53,9 +53,10 @@ constexpr static std::array<vk::DescriptorSetLayoutBinding, 1> PRESENT_BINDINGS
+ }};
+ 
+ RendererVulkan::RendererVulkan(Core::System& system, Frontend::EmuWindow& window,
+-                                VkInstance vk_instance, VkPhysicalDevice gpu)
++                                VkInstance vk_instance, VkPhysicalDevice gpu,
++                                VkDevice vk_device)
+     : RendererBase{system, window, nullptr}, memory{system.Memory()},
+-      instance{system.TelemetrySession(), vk_instance, gpu},
++      instance{system.TelemetrySession(), vk_instance, gpu, vk_device},
+       scheduler{instance}, renderpass_cache{instance, scheduler}, pool{instance},
+       vertex_buffer{instance, scheduler, vk::BufferUsageFlagBits::eVertexBuffer,
+                     VERTEX_BUFFER_SIZE},
+diff --git a/src/video_core/renderer_vulkan/renderer_vulkan.h b/src/video_core/renderer_vulkan/renderer_vulkan.h
+index 42bc860..c5bb8dc 100644
+--- a/src/video_core/renderer_vulkan/renderer_vulkan.h
++++ b/src/video_core/renderer_vulkan/renderer_vulkan.h
+@@ -66,7 +66,8 @@ class RendererVulkan : public VideoCore::RendererBase {
+ public:
+     explicit RendererVulkan(Core::System& system, Frontend::EmuWindow& window,
+                             VkInstance instance,
+-                            VkPhysicalDevice gpu);
++                            VkPhysicalDevice gpu,
++                            VkDevice vk_device = VK_NULL_HANDLE);
+     explicit RendererVulkan(Core::System& system, Frontend::EmuWindow& window,
+                             Frontend::EmuWindow* secondary_window);
+     ~RendererVulkan() override;
+diff --git a/src/video_core/renderer_vulkan/vk_instance.cpp b/src/video_core/renderer_vulkan/vk_instance.cpp
+index 3c53db0..3aa327c 100644
+--- a/src/video_core/renderer_vulkan/vk_instance.cpp
++++ b/src/video_core/renderer_vulkan/vk_instance.cpp
+@@ -135,7 +135,7 @@ std::string GetReadableVersion(u32 version) {
+ 
+ } // Anonymous namespace
+ 
+-Instance::Instance(Core::TelemetrySession& telemetry, VkInstance vk_instance_, VkPhysicalDevice gpu)
++Instance::Instance(Core::TelemetrySession& telemetry, VkInstance vk_instance_, VkPhysicalDevice gpu, VkDevice vk_device_)
+     // libretro 路径：instance/device 由前端协商提供，但 SetMoltenVkConfig 仍要用
+     // library（vkGetMoltenVKConfigurationMVK 等）→ 必须同样 OpenLibrary()，否则
+     // library 是空 shared_ptr → library->GetSymbol 崩溃（2026-12-23 实测）。
+@@ -145,7 +145,7 @@ Instance::Instance(Core::TelemetrySession& telemetry, VkInstance vk_instance_, V
+ {
+     CollectTelemetryParameters(telemetry);
+     LOG_INFO(Debug, "CreateDevice");
+-    CreateDevice();
++    CreateDevice(vk_device_);
+     LOG_INFO(Debug, "CollectToolingInfo");
+     CollectToolingInfo();
+     LOG_INFO(Debug, "CreateFormatTable");
+@@ -422,7 +422,7 @@ void Instance::CreateAttribTable() {
+     }
+ }
+ 
+-bool Instance::CreateDevice() {
++bool Instance::CreateDevice(VkDevice borrowed_device) {
+     const vk::StructureChain feature_chain = physical_device.getFeatures2<
+         vk::PhysicalDeviceFeatures2, vk::PhysicalDevicePortabilitySubsetFeaturesKHR,
+         vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT,
+@@ -640,11 +640,15 @@ bool Instance::CreateDevice() {
+     }
+ #endif
+ 
+-    try {
+-        device = physical_device.createDeviceUnique(device_chain.get());
+-    } catch (vk::ExtensionNotPresentError& err) {
+-        LOG_CRITICAL(Render_Vulkan, "Some required extensions are not available {}", err.what());
+-        return false;
++    if (borrowed_device != VK_NULL_HANDLE) {
++        device = vk::UniqueDevice{borrowed_device};
++    } else {
++        try {
++            device = physical_device.createDeviceUnique(device_chain.get());
++        } catch (vk::ExtensionNotPresentError& err) {
++            LOG_CRITICAL(Render_Vulkan, "Some required extensions are not available {}", err.what());
++            return false;
++        }
+     }
+ 
+     VULKAN_HPP_DEFAULT_DISPATCHER.init(*device);
+diff --git a/src/video_core/renderer_vulkan/vk_instance.h b/src/video_core/renderer_vulkan/vk_instance.h
+index 0d5559c..af14d66 100644
+--- a/src/video_core/renderer_vulkan/vk_instance.h
++++ b/src/video_core/renderer_vulkan/vk_instance.h
+@@ -40,7 +40,7 @@ struct FormatTraits {
+ 
+ class Instance {
+ public:
+-    explicit Instance(Core::TelemetrySession& telemetry, VkInstance vk_instance, VkPhysicalDevice gpu);
++    explicit Instance(Core::TelemetrySession& telemetry, VkInstance vk_instance, VkPhysicalDevice gpu, VkDevice vk_device = VK_NULL_HANDLE);
+     explicit Instance(bool validation = false, bool dump_command_buffers = false);
+     explicit Instance(Core::TelemetrySession& telemetry, Frontend::EmuWindow& window,
+                       u32 physical_device_index);
+@@ -281,7 +281,7 @@ private:
+     void CreateAttribTable();
+ 
+     /// Creates the logical device opportunistically enabling extensions
+-    bool CreateDevice();
++    bool CreateDevice(VkDevice borrowed_device = VK_NULL_HANDLE);
+ 
+     /// Creates the VMA allocator handle
+     void CreateAllocator();

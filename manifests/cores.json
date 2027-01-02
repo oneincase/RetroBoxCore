@@ -270,7 +270,10 @@
           "patches/citra/citra-libretro-d16rg8.patch",
           "patches/citra/citra-libretro-swshaders.patch",
           "patches/citra/citra-libretro-reload3ds.patch",
-          "patches/citra/citra-libretro-resscale.patch"
+          "patches/citra/citra-libretro-resscale.patch",
+          "patches/citra/citra-libretro-hwasync.patch",
+          "patches/citra/citra-libretro-syncpresent.patch",
+          "patches/citra/citra-libretro-android-resize.patch"
         ]
       }
     },

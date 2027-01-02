@@ -913,7 +913,7 @@ build_citra() {
     printf '%s\n' "${rev:0:9}" > "$build/GIT-TAG"
 
     if ! grep -q "RetroBox（headless 前端）" "$build/src/citra_libretro/vulkan/vk_swapchain.cpp"; then
-        for pname in macos-vulkan queue validation savestate devicelost d16rg8 swshaders reload3ds resscale; do
+        for pname in macos-vulkan queue validation savestate devicelost d16rg8 swshaders reload3ds resscale hwasync syncpresent android-resize; do
             local pfile="$root/patches/citra/citra-libretro-$pname.patch"
             patch -d "$build" -p1 --forward --batch < "$pfile"
         done
@@ -1021,7 +1021,7 @@ PY
     fi
 
     cp "$build/license.txt" "$lic_dir/license.txt"
-    for pname in macos-vulkan queue validation savestate devicelost d16rg8 swshaders reload3ds resscale; do
+    for pname in macos-vulkan queue validation savestate devicelost d16rg8 swshaders reload3ds resscale hwasync syncpresent android-resize; do
         cp "$root/patches/citra/citra-libretro-$pname.patch" "$lic_dir/"
     done
     cp "$script_dir/build-cores-android.sh" "$lic_dir/"

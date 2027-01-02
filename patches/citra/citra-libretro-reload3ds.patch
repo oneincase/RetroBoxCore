@@ -1,8 +1,8 @@
 diff --git a/src/citra_libretro/citra_libretro.cpp b/src/citra_libretro/citra_libretro.cpp
-index 2233448..481b231 100644
+index 2892935..989a575 100644
 --- a/src/citra_libretro/citra_libretro.cpp
 +++ b/src/citra_libretro/citra_libretro.cpp
-@@ -798,6 +798,18 @@ bool retro_load_game(const struct retro_game_info* info) {
+@@ -801,6 +801,19 @@ bool retro_load_game(const struct retro_game_info* info) {
  void retro_unload_game() {
      LOG_DEBUG(Frontend, "Unloading game...");
      Core::System::GetInstance().Shutdown();
@@ -15,6 +15,7 @@ index 2233448..481b231 100644
 +    emu_instance->hw_setup = false;
 +    emu_instance->vk_instance = VK_NULL_HANDLE;
 +    emu_instance->vk_gpu = VK_NULL_HANDLE;
++    emu_instance->vk_device = VK_NULL_HANDLE;
 +    if (VideoCore::g_renderer != nullptr) {
 +        VideoCore::g_renderer.reset();
 +    }

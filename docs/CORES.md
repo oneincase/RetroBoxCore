@@ -43,7 +43,7 @@
 ## 本地自研补丁序列 (`patches/`)
 
 - **Cemu / ParaLLEl GX2 (`patches/cemu/`)**：`01-metal-headless`、`02-metal-backend`、`03-metal-fragcoord-and-respack`、`04-addon-titles`、`05-macos-perf`、`06-runtime-mods`、`07-shader-warmup`、`08-macos-idle`、`08-android-perf`。
-- **Citra (`patches/citra/`)**：`macos-vulkan`、`queue`、`validation`、`savestate`、`devicelost`、`d16rg8`、`swshaders`、`reload3ds`、`resscale`。
+- **Citra (`patches/citra/`)**：`macos-vulkan`、`queue`、`validation`、`savestate`、`devicelost`、`d16rg8`、`swshaders`、`reload3ds`、`resscale`、`hwasync`、`syncpresent`、`android-resize`。
 - **FBNeo (`patches/fbneo/`)**：`fbneo-neomahjong-dip-offset.patch`。
 - **FreeJ2ME (`patches/freej2me/`)**：`freej2me-macos.patch`、`freej2me-jdk9-compat.patch`、`freej2me-hide-dock.patch`、`freej2me-android.patch`。
 - **Ruffle (`patches/ruffle/`)**：`ruffle-libretro-wgpu-core-vulkan.patch`、`ruffle-libretro-navigator.patch`、`ruffle-libretro-audio.patch`、`ruffle-libretro-android.patch`。

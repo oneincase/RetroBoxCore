@@ -286,7 +286,7 @@ RetroBox macOS arm64 core provenance (26 cores / 28 platforms, managed by RetroB
 - FCEUmm: libretro/libretro-fceumm (see fceumm/build.txt and source.tgz)
 - Buildbot cores pinned by manifests/core-inputs-v1.json: https://buildbot.libretro.com/nightly/apple/osx/arm64/latest/
 - Citra (Vulkan patches): https://github.com/libretro/citra @ ffd1281b76c0bc1ef3f71c711eed8f2a2b8d1ad3
-  Patches: patches/citra/citra-libretro-{macos-vulkan,queue,validation,savestate,devicelost,d16rg8,swshaders,reload3ds,resscale}.patch
+  Patches: patches/citra/citra-libretro-{macos-vulkan,queue,validation,savestate,devicelost,d16rg8,swshaders,reload3ds,resscale,hwasync,syncpresent,android-resize}.patch
 - FBNeo: https://github.com/libretro/FBNeo (+ patches/fbneo/fbneo-neomahjong-dip-offset.patch)
 - Ruffle: https://github.com/JesseTG/ruffle_libretro (+ patches/ruffle/ruffle-libretro-{wgpu-core-vulkan,navigator,audio}.patch)
 - FreeJ2ME: https://github.com/hex007/freej2me (+ patches/freej2me/freej2me-{macos,jdk9-compat,hide-dock}.patch)

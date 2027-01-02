@@ -150,7 +150,7 @@ if ($BuildCitraVulkan -and ($Filter -eq "all" -or $Filter -eq "citra")) {
     Set-Content -Path (Join-Path $citraDir "GIT-TAG") -Value "ffd1281b7" -Encoding Ascii
     Push-Location $citraDir
     try {
-        foreach ($p in @("macos-vulkan","queue","validation","savestate","devicelost","d16rg8","swshaders","reload3ds","resscale")) {
+        foreach ($p in @("macos-vulkan","queue","validation","savestate","devicelost","d16rg8","swshaders","reload3ds","resscale","hwasync","syncpresent","android-resize")) {
             Invoke-PatchFile $citraDir (Join-Path $Root "patches\citra\citra-libretro-$p.patch")
         }
         $cmakeArgs = @(
@@ -422,7 +422,7 @@ RetroBox Windows x86_64 core provenance (26 cores / 28 platforms, managed by Ret
 - FCEUmm: libretro/libretro-fceumm (see fceumm/build.txt and source.tgz)
 - Buildbot cores pinned by manifests/core-inputs-v1.json: https://buildbot.libretro.com/nightly/windows/x86_64/latest/
 - Citra fork base: https://github.com/libretro/citra @ ffd1281b76c0bc1ef3f71c711eed8f2a2b8d1ad3
-  Patches: patches/citra/citra-libretro-{macos-vulkan,queue,validation,savestate,devicelost,d16rg8,swshaders,reload3ds,resscale}.patch
+  Patches: patches/citra/citra-libretro-{macos-vulkan,queue,validation,savestate,devicelost,d16rg8,swshaders,reload3ds,resscale,hwasync,syncpresent,android-resize}.patch
 - Ruffle: https://github.com/JesseTG/ruffle_libretro (+ patches/ruffle/ruffle-libretro-{wgpu-core-vulkan,navigator,audio}.patch)
 - FreeJ2ME: https://github.com/hex007/freej2me (+ patches/freej2me/freej2me-{jdk9-compat,hide-dock}.patch)
 - Vita3K (PS Vita): https://github.com/WizzardSK/vita3k-libretro (branch libretro)

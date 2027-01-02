@@ -1,0 +1,36 @@
+--- a/src/video_core/renderer_vulkan/vk_present_window.cpp
++++ b/src/video_core/renderer_vulkan/vk_present_window.cpp
+@@ -361,7 +361,7 @@
+ void PresentWindow::CopyToSwapchain(Frame* frame) {
+     const auto recreate_swapchain = [&] {
+ #ifdef ANDROID
+-        {
++        if (surface) {
+             std::unique_lock lock{recreate_surface_mutex};
+             recreate_surface_cv.wait(lock, [this]() { return surface != next_surface; });
+             surface = next_surface;
+@@ -375,16 +375,20 @@
+         swapchain.Create(frame->width, frame->height, surface);
+     };
+ 
+-#ifndef ANDROID
++#ifdef ANDROID
++    const bool allow_swapchain_resize = !surface;
++#else
++    const bool allow_swapchain_resize = true;
++#endif
+     const bool use_vsync = Settings::values.use_vsync_new.GetValue();
+     const bool size_changed =
+-        swapchain.GetWidth() != frame->width || swapchain.GetHeight() != frame->height;
+-    const bool vsync_changed = vsync_enabled != use_vsync;
++        allow_swapchain_resize &&
++        (swapchain.GetWidth() != frame->width || swapchain.GetHeight() != frame->height);
++    const bool vsync_changed = allow_swapchain_resize && (vsync_enabled != use_vsync);
+     if (vsync_changed || size_changed) [[unlikely]] {
+         vsync_enabled = use_vsync;
+         recreate_swapchain();
+     }
+-#endif
+ 
+     while (!swapchain.AcquireNextImage()) {
+         recreate_swapchain();
