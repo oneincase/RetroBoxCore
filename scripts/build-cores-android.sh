@@ -621,6 +621,48 @@ PY
     cp "$work/source-bundle.tgz" "$lic_dir/source.tgz"
 }
 
+build_genesis_plus_gx() {
+    local rev="5d0164bc3f6795c84bc1f0035554743d14604acc"
+    local sha="d8999bce1aee68488f95e02e21b2000406cc91611768c93c84a4aa9925e78b90"
+    fetch_source "genesis_plus_gx" "libretro/Genesis-Plus-GX" "$rev" "$sha"
+    local work="$cache_root/genesis_plus_gx-$rev"
+    local lic_dir="$assets/licenses/genesis_plus_gx"
+    mkdir -p "$lic_dir"
+    local build
+    build=$(mktemp -d "$work/build.XXXXXX")
+    trap 'rm -rf "$build"' RETURN
+
+    tar -xzf "$work/source.tar.gz" --strip-components 1 -C "$build"
+    patch -d "$build" -p1 < "$root/patches/genesis_plus_gx/genesis-plus-gx-sms-gg-tile-cache.patch"
+    (
+        cd "$build/libretro"
+        if [[ -f deps/zlib-1.2.11/zutil.c ]]; then
+            sed -i.bak -e 's/const char \* ZEXPORT zError(err)/const char * ZEXPORT zError(int err)/' \
+                -e '/^const char \* ZEXPORT zError(int err)$/{n;/^    int err;$/d;}' deps/zlib-1.2.11/zutil.c
+            rm -f deps/zlib-1.2.11/zutil.c.bak
+        fi
+        "$ANDROID_NDK_HOME/ndk-build" -C jni NDK_PROJECT_PATH=.. APP_BUILD_SCRIPT=Android.mk \
+            -j"$jobs" --no-print-directory APP_ABI=arm64-v8a APP_PLATFORM=android-26 \
+            APP_STL=c++_static APP_LDFLAGS="-Wl,-z,max-page-size=16384" \
+            GIT_VERSION=" ${rev:0:10}" V=0
+
+        local target_so="libgenesis_plus_gx_libretro.so"
+        local unstripped_so="obj/local/arm64-v8a/libretro.so"
+        local stripped_so="libs/arm64-v8a/libretro.so"
+        if [[ ${RETROBOX_ANDROID_UNSTRIPPED_CORE:-0} == 1 && -f "$unstripped_so" ]]; then
+            cp "$unstripped_so" "$out/arm64-v8a/$target_so"
+        else
+            cp "$stripped_so" "$out/arm64-v8a/$target_so"
+        fi
+    )
+    cp "$build/LICENSE.txt" "$lic_dir/"
+    cp "$root/patches/genesis_plus_gx/genesis-plus-gx-sms-gg-tile-cache.patch" \
+        "$script_dir/build-cores-android.sh" \
+        "$work/source.tar.gz" \
+        "$lic_dir/"
+    mv "$lic_dir/source.tar.gz" "$lic_dir/source.tgz"
+}
+
 build_fbneo() {
     local rev="a559778bdc4566fe6fa6c27947a320200faf7778"
     local sha="7be409cbe4db22a36d32840c267d9db85f9d6466486be9c611b5032a62b38279"
@@ -1431,10 +1473,7 @@ for core in "${want[@]}"; do
                 "LICENSE filter/snes_ntsc-license.txt" "" "libretro"
             ;;
         genesis_plus_gx)
-            build_ndk_make_core "genesis_plus_gx" "libretro/Genesis-Plus-GX" \
-                "5d0164bc3f6795c84bc1f0035554743d14604acc" \
-                "d8999bce1aee68488f95e02e21b2000406cc91611768c93c84a4aa9925e78b90" \
-                "LICENSE.txt" "" "libretro"
+            build_genesis_plus_gx
             ;;
         fbneo)
             build_fbneo

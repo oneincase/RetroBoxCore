@@ -1,0 +1,37 @@
+--- a/core/vdp_ctrl.c	2027-01-02 00:40:36
++++ b/core/vdp_ctrl.c	2027-01-02 14:07:47
+@@ -1169,12 +1169,15 @@
+             parse_satb = parse_satb_m4;
+             render_obj = render_obj_m4;
+ 
+-            /* force BG cache update */
+-            bg_list_index = 0x200;
+-            for (i=0;i<0x200;i++) 
++            if (!do_not_invalidate_tile_cache)
+             {
+-              bg_name_list[i] = i;
+-              bg_name_dirty[i] = 0xFF;
++              /* force BG cache update */
++              bg_list_index = 0x200;
++              for (i=0;i<0x200;i++) 
++              {
++                bg_name_list[i] = i;
++                bg_name_dirty[i] = 0xFF;
++              }
+             }
+           }
+           else
+@@ -1183,8 +1186,11 @@
+             parse_satb = parse_satb_tms;
+             render_obj = render_obj_tms;
+ 
+-            /* BG cache is not used */
+-            bg_list_index = 0;
++            if (!do_not_invalidate_tile_cache)
++            {
++              /* BG cache is not used */
++              bg_list_index = 0;
++            }
+           }
+ 
+           /* reinitialize palette */

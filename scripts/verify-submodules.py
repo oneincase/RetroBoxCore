@@ -68,6 +68,7 @@ def main() -> int:
     ]:
         text = (ROOT / "scripts" / script_name).read_text(encoding="utf-8")
         for key, manifest_key in [
+            ("GENESIS_PLUS_GX", "genesis_plus_gx"),
             ("RUFFLE", "ruffle"),
             ("FREEJ2ME", "freej2me"),
             ("VITA3K", "vita3k"),

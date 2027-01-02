@@ -25,7 +25,7 @@ def expected(platform):
     ext = TARGETS[platform][1]
     names = {name for name in load_lock() if name.endswith("." + ext)}
     names.update(f"{name}_libretro.{ext}" for name in
-                 ("fbneo", "fceumm", "freej2me", "ruffle", "vita3k", "cemu"))
+                 ("fbneo", "fceumm", "freej2me", "genesis_plus_gx", "ruffle", "vita3k", "cemu"))
     if len(names) != 26:
         raise ValueError("expected 26 distinct cores")
     return names
@@ -71,6 +71,7 @@ def build_record(platform, directory):
     manifest = json.loads((MANIFESTS / "cores.json").read_text(encoding="utf-8"))["submodules"]
     revisions = {
         "FBNEO": manifest["fbneo"]["rev"],
+        "GENESIS_PLUS_GX": manifest["genesis_plus_gx"]["rev"],
         "RUFFLE": manifest["ruffle"]["rev"],
         "FREEJ2ME": manifest["freej2me"]["rev"],
         "VITA3K": manifest["vita3k"]["rev"],

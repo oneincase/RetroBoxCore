@@ -63,9 +63,11 @@
       "core_stem": "genesis_plus_gx_libretro",
       "platforms": ["megadrive", "segacd", "sms", "gg"],
       "targets": ["macos", "linux", "windows", "android"],
-      "desktop_source": "buildbot",
+      "desktop_source": "source",
       "license": "Custom (non-commercial)",
-      "patches": {}
+      "patches": {
+        "common": ["patches/genesis_plus_gx/genesis-plus-gx-sms-gg-tile-cache.patch"]
+      }
     },
     "mednafen_pce": {
       "path": "cores/mednafen_pce",

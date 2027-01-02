@@ -69,27 +69,6 @@
     "sha256": "5153d6f3dd576aaed47fdeac1120d2dc656d7df4db9d0ae5f40f5391a6017341",
     "url": "https://buildbot.libretro.com/nightly/linux/x86_64/latest/gambatte_libretro.so.zip"
   },
-  "genesis_plus_gx_libretro.dll": {
-    "crc32": "d5a26717",
-    "date": "2026-12-29",
-    "member_sha256": "6adb07da78cbca8a0517b076da4f67b1ca7f5468b0442125b81b619492c9ff55",
-    "sha256": "3f7a778374785d8157f59db6bd429a40d635878a3d071c8bc55d23f7675d3d26",
-    "url": "https://buildbot.libretro.com/nightly/windows/x86_64/latest/genesis_plus_gx_libretro.dll.zip"
-  },
-  "genesis_plus_gx_libretro.dylib": {
-    "crc32": "049ba35e",
-    "date": "2026-12-28",
-    "member_sha256": "932449e7b9ecd78137f8dedfd89307f1773c1a321d3383ad7a4c29fac8306262",
-    "sha256": "6c785a23b6bbbf34338cd01e8b0f045e64e4b2bf47aba4be15fc6a309eca606b",
-    "url": "https://buildbot.libretro.com/nightly/apple/osx/arm64/latest/genesis_plus_gx_libretro.dylib.zip"
-  },
-  "genesis_plus_gx_libretro.so": {
-    "crc32": "3c63187e",
-    "date": "2026-12-29",
-    "member_sha256": "34825af80cd8325d4420af0aa7958d8ca10da2a3fb63c19234d34b7ab79a81d2",
-    "sha256": "fd06403364962184d198e1f879ba55ca6991d0a4979fb37841e9d09e8d0fee66",
-    "url": "https://buildbot.libretro.com/nightly/linux/x86_64/latest/genesis_plus_gx_libretro.so.zip"
-  },
   "mame2003_plus_libretro.dll": {
     "crc32": "68dc4476",
     "date": "2026-12-29",

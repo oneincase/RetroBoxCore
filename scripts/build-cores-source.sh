@@ -69,7 +69,10 @@ for entry in "${CORES[@]}"; do
   tar -cf - -C "$ROOT/cores/$sub" --exclude=".git" --exclude="build-*" . | tar -xf - -C "$SRC"
 
   case "$sub" in
-    gambatte|genesis_plus_gx)
+    gambatte)
+      (cd "$SRC" && make -f Makefile.libretro platform=osx ARCH=arm64 -j"$JOBS") ;;
+    genesis_plus_gx)
+      patch -d "$SRC" -p1 --forward --batch < "$ROOT/patches/genesis_plus_gx/genesis-plus-gx-sms-gg-tile-cache.patch"
       (cd "$SRC" && make -f Makefile.libretro platform=osx ARCH=arm64 -j"$JOBS") ;;
     snes9x)
       (cd "$SRC" && make -C libretro platform=osx ARCH=arm64 -j"$JOBS") ;;

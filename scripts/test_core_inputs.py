@@ -81,7 +81,7 @@ class CoreInputs(unittest.TestCase):
         self.assertEqual((self.root / "out" / name).read_bytes(), b"expected")
 
     def test_inventory_is_complete(self):
-        self.assertEqual(len(inputs.load_lock()), 61)
+        self.assertEqual(len(inputs.load_lock()), 58)
         for platform in ("macos", "windows", "linux", "android"):
             self.assertEqual(len(gate.expected(platform)), 26)
 

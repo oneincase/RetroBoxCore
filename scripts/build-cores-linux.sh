@@ -23,6 +23,7 @@ JOBS="${JOBS:-$(nproc 2>/dev/null || echo 4)}"
 VITA3K_JOBS="${VITA3K_JOBS:-$JOBS}"
 
 FBNEO_REV="${FBNEO_REV:-a559778bdc4566fe6fa6c27947a320200faf7778}"
+GENESIS_PLUS_GX_REV="${GENESIS_PLUS_GX_REV:-5d0164bc3f6795c84bc1f0035554743d14604acc}"
 RUFFLE_REV="${RUFFLE_REV:-e7a2498f8791ad286e3772cf199814b1722bb75f}"
 FREEJ2ME_REV="${FREEJ2ME_REV:-eb4ac87e9a0b212ba701691eb67ee4892b2b1173}"
 VITA3K_REV="${VITA3K_REV:-ce7eba3f2e15b0d300730075f2b0acb16af9495f}"
@@ -63,7 +64,6 @@ BUILDBOT_CORES=(
   gambatte_libretro.so
   mgba_libretro.so
   snes9x_libretro.so
-  genesis_plus_gx_libretro.so
   mednafen_pce_libretro.so
   mame2003_plus_libretro.so
   pcsx_rearmed_libretro.so
@@ -125,6 +125,16 @@ if [[ "$FILTER" == "all" || "$FILTER" == "fbneo" ]]; then
   make -C "$fbneo_dir/src/burner/libretro" GIT_VERSION=" ${FBNEO_REV:0:7}" -j"$JOBS"
   cp -f "$fbneo_dir/src/burner/libretro/fbneo_libretro.so" "$OUT_DIR/"
   [[ "$CLEAN_CORE_BUILD_DIRS" == "1" ]] && rm -rf "$fbneo_dir"
+fi
+
+if [[ "$FILTER" == "all" || "$FILTER" == "genesis_plus_gx" ]]; then
+  stage_submodule genesis_plus_gx 0
+  gpgx_dir="$BUILD_ROOT/genesis_plus_gx"
+  apply_patch_file "$gpgx_dir" "$ROOT/patches/genesis_plus_gx/genesis-plus-gx-sms-gg-tile-cache.patch"
+  make -C "$gpgx_dir" -f Makefile.libretro "GIT_VERSION=\" ${GENESIS_PLUS_GX_REV:0:7}\"" -j"$JOBS"
+  cp -f "$gpgx_dir/genesis_plus_gx_libretro.so" "$OUT_DIR/"
+  echo "  + genesis_plus_gx_libretro.so"
+  [[ "$CLEAN_CORE_BUILD_DIRS" == "1" ]] && rm -rf "$gpgx_dir"
 fi
 
 if [[ "$FILTER" == "all" || "$FILTER" == "ruffle" ]]; then
@@ -238,7 +248,7 @@ if [[ "$SKIP_JRE" != "1" ]] && command -v jlink >/dev/null 2>&1; then
 fi
 
 if [[ "$FILTER" == "all" ]]; then
-  expected_list=("${BUILDBOT_CORES[@]}" fceumm_libretro.so fbneo_libretro.so ruffle_libretro.so freej2me_libretro.so)
+  expected_list=("${BUILDBOT_CORES[@]}" fceumm_libretro.so fbneo_libretro.so genesis_plus_gx_libretro.so ruffle_libretro.so freej2me_libretro.so)
   [[ "$BUILD_VITA3K" == "1" ]] && expected_list+=(vita3k_libretro.so)
   [[ "$BUILD_CEMU" == "1" ]] && expected_list+=(cemu_libretro.so)
   missing=0
@@ -275,6 +285,7 @@ RetroBox Linux x86_64 core provenance (26 cores / 28 platforms, managed by Retro
 - Citra fork base: https://github.com/libretro/citra @ ffd1281b76c0bc1ef3f71c711eed8f2a2b8d1ad3
   Patches: patches/citra/citra-libretro-{macos-vulkan,queue,validation,savestate,devicelost,d16rg8,swshaders,reload3ds,resscale,hwasync,syncpresent,android-resize}.patch
 - FBNeo: https://github.com/libretro/FBNeo (+ patches/fbneo/fbneo-neomahjong-dip-offset.patch)
+- Genesis Plus GX: https://github.com/libretro/Genesis-Plus-GX (+ patches/genesis_plus_gx/genesis-plus-gx-sms-gg-tile-cache.patch)
 - Ruffle: https://github.com/JesseTG/ruffle_libretro (+ patches/ruffle/ruffle-libretro-{wgpu-core-vulkan,navigator,audio}.patch)
 - FreeJ2ME: https://github.com/hex007/freej2me (+ patches/freej2me/freej2me-{jdk9-compat,hide-dock}.patch)
 - Vita3K (PS Vita): https://github.com/WizzardSK/vita3k-libretro (branch libretro, Ubuntu 22.04 GLIBC <= 2.35)

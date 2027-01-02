@@ -24,6 +24,7 @@ $ShouldClean = $CleanBuildDirs -or ($env:CLEAN_CORE_BUILD_DIRS -eq "1")
 
 New-Item -ItemType Directory -Force -Path $BuildRoot, $OutDir | Out-Null
 
+$GenesisPlusGxRev = if ($env:GENESIS_PLUS_GX_REV) { $env:GENESIS_PLUS_GX_REV } else { "5d0164bc3f6795c84bc1f0035554743d14604acc" }
 $RuffleRev   = if ($env:RUFFLE_REV)   { $env:RUFFLE_REV }   else { "e7a2498f8791ad286e3772cf199814b1722bb75f" }
 $FreeJ2meRev = if ($env:FREEJ2ME_REV) { $env:FREEJ2ME_REV } else { "eb4ac87e9a0b212ba701691eb67ee4892b2b1173" }
 $Vita3kRev   = if ($env:VITA3K_REV)   { $env:VITA3K_REV }   else { "ce7eba3f2e15b0d300730075f2b0acb16af9495f" }
@@ -100,7 +101,6 @@ $BuildbotCores = @(
     "gambatte_libretro.dll",
     "mgba_libretro.dll",
     "snes9x_libretro.dll",
-    "genesis_plus_gx_libretro.dll",
     "mednafen_pce_libretro.dll",
     "fbneo_libretro.dll",
     "mame2003_plus_libretro.dll",
@@ -173,6 +173,43 @@ if ($BuildCitraVulkan -and ($Filter -eq "all" -or $Filter -eq "citra")) {
         Copy-Item -Force $builtDll.FullName (Join-Path $OutDir "citra_libretro.dll")
     } finally { Pop-Location }
     if ($ShouldClean) { Remove-Item -Recurse -Force $citraDir -ErrorAction SilentlyContinue }
+}
+
+if ($Filter -eq "all" -or $Filter -eq "genesis_plus_gx") {
+    $gpgxDir = Stage-Submodule -Name "genesis_plus_gx"
+    Invoke-PatchFile $gpgxDir (Join-Path $Root "patches\genesis_plus_gx\genesis-plus-gx-sms-gg-tile-cache.patch")
+    Push-Location $gpgxDir
+    $prevPath = $env:Path
+    $prevMsystem = $env:MSYSTEM
+    $prevChere = $env:CHERE_INVOKING
+    $prevMsysPathType = $env:MSYS2_PATH_TYPE
+    try {
+        $jobs = (Get-CimInstance Win32_ComputerSystem).NumberOfLogicalProcessors
+        $msysBash = "C:\msys64\usr\bin\bash.exe"
+        $shortRev = $GenesisPlusGxRev.Substring(0, 7)
+        if ((Test-Path $msysBash) -and (Test-Path "C:\msys64\mingw64\bin\gcc.exe")) {
+            $env:MSYSTEM = "MINGW64"
+            $env:CHERE_INVOKING = "1"
+            $env:MSYS2_PATH_TYPE = "minimal"
+            & $msysBash -lc "export PATH=/mingw64/bin:/usr/bin:`$PATH; unset CC CXX CFLAGS CXXFLAGS LDFLAGS INCLUDE LIB; make -f Makefile.libretro platform=win 'GIT_VERSION=`" $shortRev`"' -j$jobs"
+            if ($LASTEXITCODE -ne 0) { throw "genesis_plus_gx MSYS2 MINGW64 make build failed with $LASTEXITCODE" }
+        } else {
+            $makeCmd = (Get-Command make.exe -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+            if (-not $makeCmd) { throw "MSYS2 bash/make.exe not found; genesis_plus_gx requires MSYS2 MINGW64 toolchain." }
+            if (Test-Path "C:\msys64\mingw64\bin\gcc.exe") { $env:Path = "C:\msys64\mingw64\bin;C:\msys64\usr\bin;$env:Path" }
+            & $makeCmd "-f" "Makefile.libretro" "platform=win" "-j$jobs"
+            if ($LASTEXITCODE -ne 0) { throw "genesis_plus_gx make build failed with $LASTEXITCODE" }
+        }
+        Copy-Item -Force "genesis_plus_gx_libretro.dll" (Join-Path $OutDir "genesis_plus_gx_libretro.dll")
+        Write-Host "  + genesis_plus_gx_libretro.dll"
+    } finally {
+        $env:Path = $prevPath
+        if ($null -ne $prevMsystem) { $env:MSYSTEM = $prevMsystem } else { Remove-Item Env:\MSYSTEM -ErrorAction SilentlyContinue }
+        if ($null -ne $prevChere) { $env:CHERE_INVOKING = $prevChere } else { Remove-Item Env:\CHERE_INVOKING -ErrorAction SilentlyContinue }
+        if ($null -ne $prevMsysPathType) { $env:MSYS2_PATH_TYPE = $prevMsysPathType } else { Remove-Item Env:\MSYS2_PATH_TYPE -ErrorAction SilentlyContinue }
+        Pop-Location
+    }
+    if ($ShouldClean) { Remove-Item -Recurse -Force $gpgxDir -ErrorAction SilentlyContinue }
 }
 
 if ($Filter -eq "all" -or $Filter -eq "ruffle") {
@@ -384,7 +421,7 @@ if (-not $SkipJre) {
 }
 
 if ($Filter -eq "all") {
-    $expectedList = $BuildbotCores + @("fceumm_libretro.dll", "ruffle_libretro.dll", "freej2me_libretro.dll")
+    $expectedList = $BuildbotCores + @("fceumm_libretro.dll", "genesis_plus_gx_libretro.dll", "ruffle_libretro.dll", "freej2me_libretro.dll")
     if ($BuildVita3k) { $expectedList += "vita3k_libretro.dll" }
     if ($BuildCemu) { $expectedList += "cemu_libretro.dll" }
     $missingCores = @()
@@ -420,6 +457,7 @@ foreach ($repo in Get-ChildItem -Path (Join-Path $Root "cores") -Directory -Erro
 Set-Content -Path (Join-Path $LicOut "CORES-PROVENANCE.txt") -Encoding Ascii -Value @"
 RetroBox Windows x86_64 core provenance (26 cores / 28 platforms, managed by RetroBoxCore):
 - FCEUmm: libretro/libretro-fceumm (see fceumm/build.txt and source.tgz)
+- Genesis Plus GX: https://github.com/libretro/Genesis-Plus-GX (+ patches/genesis_plus_gx/genesis-plus-gx-sms-gg-tile-cache.patch)
 - Buildbot cores pinned by manifests/core-inputs-v1.json: https://buildbot.libretro.com/nightly/windows/x86_64/latest/
 - Citra fork base: https://github.com/libretro/citra @ ffd1281b76c0bc1ef3f71c711eed8f2a2b8d1ad3
   Patches: patches/citra/citra-libretro-{macos-vulkan,queue,validation,savestate,devicelost,d16rg8,swshaders,reload3ds,resscale,hwasync,syncpresent,android-resize}.patch
